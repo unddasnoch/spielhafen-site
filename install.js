@@ -32,6 +32,7 @@ function snippet(text,file){
       await navigator.clipboard.writeText(text);
       button.textContent="Kopiert ✓";
     }catch{
+      if(pre.parentElement.tagName==="DETAILS")pre.parentElement.open=true;
       const range=document.createRange();range.selectNodeContents(pre);
       getSelection().removeAllRanges();getSelection().addRange(range);
       button.textContent="Markiert · manuell kopieren";
@@ -45,6 +46,32 @@ function snippet(text,file){
     button.before(link);
   }
   steps.append(block);
+}
+function importGuide(casa){
+  const guide=document.createElement("div");
+  guide.className="walkthrough";
+  guide.innerHTML=casa?`
+    <ol>
+      <li>Öffne auf der CasaOS-Startseite den <strong>App Store</strong>.</li>
+      <li>Klicke oben rechts auf <strong>Benutzerdefinierte Installation</strong> (Custom Install).</li>
+      <li>Klicke im neuen Fenster oben rechts auf das Symbol <strong>Importieren</strong> (Import).</li>
+      <li>Wähle <strong>Docker Compose</strong>. Füge den kopierten Text ein oder ziehe <code>compose.casaos.yml</code> ins Upload-Feld.</li>
+      <li>Klicke auf <strong>Speichern</strong> (Submit). Prüfe Port <strong>3000</strong> und die Ordner unter <code>/DATA/AppData/spielhafen</code>. Klicke auf <strong>Installieren</strong>.</li>
+    </ol>
+    <small>Stand: Dezember 2026 · <a href="https://casaos.io/" target="_blank" rel="noopener noreferrer">CasaOS-FAQ ↗</a></small>`:`
+    <ol>
+      <li>Öffne in Unraid <strong>Apps</strong>. Falls Unraid zuerst <strong>Community Applications</strong> anbietet, installiere es.</li>
+      <li>Suche nach <strong>Compose Manager Plus</strong> und klicke auf <strong>Install</strong>. Ist das Plugin schon da, gehe direkt weiter.</li>
+      <li>Öffne <strong>Docker → Compose</strong>. Je nach Einstellung steht <strong>Compose</strong> direkt oben im Menü.</li>
+      <li>Klicke auf <strong>Add Stack</strong>. Gib <code>spielhafen</code> als Namen ein und bestätige. Der Editor öffnet sich automatisch.</li>
+      <li>Füge im Reiter <strong>Compose</strong> den kopierten Text ein. Speichere mit <kbd>Strg</kbd> + <kbd>S</kbd> und schließe den Editor.</li>
+      <li>Klicke bei <strong>spielhafen</strong> auf <strong>Compose Up</strong>. Die Daten liegen unter <code>/mnt/user/appdata/spielhafen</code>.</li>
+    </ol>
+    <details><summary>Du siehst „Add New Stack“ und ein Zahnrad?</summary>
+      <p>Du nutzt vermutlich den älteren Docker Compose Manager. Öffne <strong>Docker</strong> und scrolle nach unten zu <strong>Compose</strong>. Wähle <strong>Add New Stack</strong> und nenne ihn <code>spielhafen</code>. Bei einem vorhandenen Stack öffnest du direkt das Zahnrad → <strong>Edit Stack → Compose File</strong> (oder <strong>Edit Compose</strong>). Text einfügen, speichern und <strong>Compose Up</strong> anklicken.</p>
+    </details>
+    <small>Stand: Dezember 2026 · <a href="https://ca.unraid.net/apps/compose-manager-plus-0wft8je0ra0zhy" target="_blank" rel="noopener noreferrer">Unraid-Plugin ↗</a> · <a href="https://github.com/mstrhakr/compose_plugin#readme" target="_blank" rel="noopener noreferrer">Anleitung mit Bildern ↗</a></small>`;
+  steps.append(guide);
 }
 function render(){
   const platform=platforms.find(b=>b.dataset.os===os);
@@ -69,12 +96,19 @@ function render(){
     steps.append(alternative);
     snippet(`${clone}\ndocker build -t spielhafen-panel:${nasVersion} -f deploy/Dockerfile .`);
     alternative.append(steps.lastElementChild);
-    step("2. Compose-Datei importieren",casa?
-      "Öffne in CasaOS die benutzerdefinierte Installation und wähle „Importieren“. Füge die YAML ein. Die Daten liegen unter /DATA/AppData/spielhafen.":
-      "Lege im Unraid-Plugin Docker Compose Manager einen Stack namens spielhafen an. Füge die YAML ein und wähle „Compose Up“. Datenpfad: /mnt/user/appdata/spielhafen.");
+    step(`2. Wo füge ich die Datei in ${platform.textContent} ein?`,"Klicke hier auf „Kopieren“. Damit hast du den ganzen Inhalt der Compose-Datei in der Zwischenablage.");
     snippet(compose[os].replaceAll("192.168.1.50:3000",host),file);
-    step("Alternative zum Import","Falls die Oberfläche das lokale Image herunterladen will, starte stattdessen im Ordner der angepassten YAML-Datei:");
+    const yaml=steps.lastElementChild;
+    const fold=document.createElement("details");
+    fold.innerHTML="<summary>Inhalt der Compose-Datei anzeigen</summary>";
+    fold.append(yaml.querySelector("pre"));
+    yaml.append(fold);
+    importGuide(casa);
+    const fallback=document.createElement("details");
+    fallback.innerHTML="<summary>Der Import funktioniert nicht?</summary><p>Wenn die Oberfläche das lokale Image herunterladen will, klicke oben auf „YAML herunterladen“. Lege die Datei auf dem NAS ab und führe im selben Ordner diesen Befehl aus. Dafür brauchst du Docker Compose.</p>";
+    steps.append(fallback);
     snippet(`docker compose -f ${file} up -d --pull never`);
+    fallback.append(steps.lastElementChild);
     const script=document.createElement("details");
     script.innerHTML="<summary>Alternativ per Installationsskript</summary>";
     const note=document.createElement("p");
