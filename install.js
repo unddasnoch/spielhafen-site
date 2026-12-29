@@ -17,7 +17,9 @@ const clone="git clone https://github.com/unddasnoch/spielhafen.git\ncd spielhaf
 const steps=$("#steps"), field=$("#ip");
 const routes=[...document.querySelectorAll("[data-route]")];
 let os="debian",route="repo";
-const defaultRoute=()=>["casaos","unraid"].includes(os)?"compose":"repo";
+const defaultRoute=()=>os==="unraid"?"image":os==="casaos"?"compose":"repo";
+const release=`https://github.com/unddasnoch/spielhafen/releases/download/v${nasVersion}`;
+const loadImage=`curl -fL ${release}/spielhafen-linux-amd64.tar.gz -o /tmp/spielhafen.tar.gz &&\ndocker load -i /tmp/spielhafen.tar.gz && rm /tmp/spielhafen.tar.gz`;
 const anchor=()=>`#install-${os}${route===defaultRoute()?"":"-"+route}`;
 function runCommand(image,host){
   const root=os==="casaos"?"/DATA/AppData/spielhafen":os==="unraid"?"/mnt/user/appdata/spielhafen":"/opt/spielhafen";
@@ -96,10 +98,9 @@ function render(){
   routes.forEach(b=>b.setAttribute("aria-pressed",b===selected));
   $("#method").textContent=platform.textContent+" · "+selected.querySelector("strong").textContent;
   $("#direct").href=anchor();
-  $("#requirement").innerHTML=route==="image"?
-    "Du brauchst Docker und das entpackte NAS-Paket. Dieser Weg funktioniert ohne GitHub-Zugang und ohne Compose.":
-    route==="compose"&&nas?"Du brauchst das lokal geladene Image aus dem NAS-Paket oder Zugriff auf das private Repository. Wähle eine der beiden Quellen in Schritt 1.":
-    'Du brauchst Zugriff auf das private <a href="https://github.com/unddasnoch/spielhafen">GitHub-Repository</a>. '+(route==="repo"?"Das Tag <code>spielhafen:latest</code> wird lokal gebaut. Ein öffentlicher Docker-Download ist derzeit nicht verfügbar.":"Docker Engine und das Compose-Plugin müssen installiert sein.");
+  $("#requirement").innerHTML=route==="image"||route==="compose"&&nas?
+    `Das <a href="${release}/spielhafen-linux-amd64.tar.gz">fertige Image v${nasVersion}</a> ist öffentlich. Der erste Befehl lädt es direkt auf den Server. Kein GitHub-Konto nötig.`:
+    'Das <a href="https://github.com/unddasnoch/spielhafen">GitHub-Repository</a> ist öffentlich. '+(route==="repo"?"Das Tag <code>spielhafen:latest</code> wird lokal gebaut.":"Docker Engine und das Compose-Plugin müssen installiert sein.");
   const ip=field.value.trim(),parts=ip.split(".");
   const valid=parts.length===4&&parts.every(n=>/^(0|[1-9]\d{0,2})$/.test(n)&&+n<256)&&
     (parts[0]==="10"||ip.startsWith("192.168.")||parts[0]==="172"&&+parts[1]>=16&&+parts[1]<=31);
@@ -109,18 +110,29 @@ function render(){
   if(!valid)return;
   const host=ip+":3000";
   if(route==="image"){
-    step("1. Image aus der Datei laden","Öffne das Terminal auf dem Server im entpackten Paketordner. Dieser Befehl importiert das Image einmalig.");
-    snippet(`docker load -i spielhafen-panel-${nasVersion}.tar`);
-    step("2. Container starten","Führe diesen Befehl für eine Neuinstallation aus. Er startet das Panel und zeigt das Protokoll mit dem Einrichtungscode.");
-    snippet(runCommand(`spielhafen-panel:${nasVersion}`,host));
+    step("1. Image laden",os==="unraid"?"Öffne oben rechts in Unraid das Terminal (>_). Kopiere den Befehl hinein und drücke Enter. Warte auf „Loaded image: spielhafen:latest“.":"Öffne das Terminal auf dem Server und führe diesen Befehl aus.");
+    snippet(loadImage);
+    if(os==="unraid"){
+      step("2. Unraid-Vorlage hinzufügen","Führe diesen zweiten Befehl im selben Terminal aus. Er speichert die Vorlage für eine Neuinstallation. Bestehende Vorlagen werden nicht überschrieben.");
+      snippet(`tpl=/boot/config/plugins/dockerMan/templates-user/my-Spielhafen.xml\ntest ! -e "$tpl" && curl -fsSL ${release}/spielhafen.xml -o "$tpl"`);
+      const guide=document.createElement("div");
+      guide.className="walkthrough";
+      guide.innerHTML=`<ol><li>Öffne <strong>Docker → Add Container</strong> und wähle oben unter <strong>Template</strong> die Vorlage <strong>Spielhafen</strong>.</li><li>Im Feld <strong>Repository</strong> steht <code>spielhafen:latest</code>. Das ist das lokale Image aus Schritt 1. Lass <strong>Privileged</strong> ausgeschaltet.</li><li>Trage bei <strong>NAS-IP mit Port</strong> den Wert <code>${host}</code> ein. Prüfe, dass Port 3000 frei ist, und klicke auf <strong>Apply</strong>.</li><li>Klicke auf das Spielhafen-Symbol und öffne <strong>Logs</strong>. Dort findest du deinen Einrichtungscode.</li></ol><details><summary>Unraid versucht einen Registry-Download?</summary><p>Ein öffentlicher Registry-Pull ist noch nicht verfügbar. Wenn kein Container angelegt wurde, starte das geladene Image alternativ im Terminal:</p></details>`;
+      steps.append(guide);
+      snippet(runCommand("spielhafen:latest",host));
+      guide.querySelector("details").append(steps.lastElementChild);
+    }else{
+      step("2. Container starten","Führe diesen Befehl für eine Neuinstallation aus. Er startet das Panel und zeigt das Protokoll mit dem Einrichtungscode.");
+      snippet(runCommand("spielhafen:latest",host));
+    }
   }else if(route==="compose"&&nas){
     const casa=os==="casaos", file=`compose.${os}.yml`;
-    step("1. Docker-Image laden","Entpacke das NAS-Paket auf dem Server. Öffne das Terminal im entpackten Ordner und lade das Image einmalig.");
-    snippet(`docker load -i spielhafen-panel-${nasVersion}.tar`);
+    step("1. Docker-Image laden","Öffne das Terminal auf dem NAS und führe diesen Befehl aus.");
+    snippet(loadImage);
     const alternative=document.createElement("details");
     alternative.innerHTML="<summary>Kein Paket? Image aus dem Repository bauen</summary>";
     steps.append(alternative);
-    snippet(`${clone}\ndocker build -t spielhafen-panel:${nasVersion} -f deploy/Dockerfile .`);
+    snippet(`git clone --branch v${nasVersion} https://github.com/unddasnoch/spielhafen.git\ncd spielhafen\ndocker build --target registry -t spielhafen:${nasVersion} -f deploy/Dockerfile .`);
     alternative.append(steps.lastElementChild);
     step(`2. Wo füge ich die Datei in ${platform.textContent} ein?`,"Klicke hier auf „Kopieren“. Damit hast du den ganzen Inhalt der Compose-Datei in der Zwischenablage.");
     snippet(compose[os].replaceAll("192.168.1.50:3000",host),file);
@@ -137,7 +149,7 @@ function render(){
     fallback.append(steps.lastElementChild);
   }else{
     const manual=route==="compose";
-    step("1. Projekt herunterladen",manual?"Du brauchst Git, Docker Engine mit Compose und Zugriff auf den Docker-Socket.":"Öffne ein Terminal auf dem Server. Melde dich für Git mit deinem freigeschalteten GitHub-Konto an.");
+    step("1. Projekt herunterladen",manual?"Du brauchst Git, Docker Engine mit Compose und Zugriff auf den Docker-Socket.":"Öffne ein Terminal auf dem Server und lade das Projekt mit Git herunter.");
     snippet((nas||manual?"":"sudo apt update\nsudo apt install -y git\n")+clone);
     if(manual){
       step("2. Panel bauen und starten","Diese Befehle gelten für eine Neuinstallation. Wenn bereits eine .env existiert, passe sie an, statt sie zu ersetzen.");
