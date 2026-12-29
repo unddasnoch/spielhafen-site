@@ -51,12 +51,17 @@
   <section id="install" class="wrap block">
     <div class="tag">Installation</div><h2>Wo läuft dein Server?</h2>
     <p>Linux x86-64 · Empfohlen: mindestens 8 GiB RAM und 50 GB freier Speicher. Je nach Spiel brauchst du mehr.</p>
-    <div class="picker" aria-label="Installationsweg">
-      <button data-os="debian">Debian</button><button data-os="ubuntu">Ubuntu</button><button data-os="casaos">CasaOS</button><button data-os="unraid">Unraid</button><button data-os="compose">Docker Compose</button>
+    <div class="picker" role="group" aria-label="Plattform">
+      <button data-os="debian">Debian</button><button data-os="ubuntu">Ubuntu</button><button data-os="casaos">CasaOS</button><button data-os="unraid">Unraid</button>
+    </div>
+    <div class="routes" role="group" aria-label="Installationsweg">
+      <button data-route="image"><strong>Docker-Image laden</strong><small>Du hast das TAR-Paket und möchtest direkt starten.</small></button>
+      <button data-route="compose"><strong>Docker Compose</strong><small>Du möchtest den Server mit einer YAML-Datei verwalten.</small></button>
+      <button data-route="repo"><strong>Repository · latest</strong><small>Du hast GitHub-Zugang und möchtest den aktuellen Stand installieren.</small></button>
     </div>
     <div class="guide">
       <div class="guidehead"><h3 id="method"></h3><a id="direct" href="#install">Link zum Abschnitt ↗</a></div>
-      <p class="notice"><strong>Projektzugang erforderlich.</strong> Das <a href="https://github.com/unddasnoch/spielhafen">GitHub-Repository</a> ist privat. Für die NAS-Installation kannst du alternativ ein bereits erhaltenes Spielhafen-NAS-Paket verwenden.</p>
+      <p class="notice" id="requirement"></p>
       <label for="ip">LAN-IP deines Servers</label>
       <input id="ip" type="text" value="192.168.1.50" autocomplete="off" spellcheck="false" aria-describedby="hint">
       <small id="hint">Beispiel ersetzen. Die Adresse wird nur in diesem Browser verarbeitet.</small>

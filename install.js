@@ -15,7 +15,22 @@ preview($("[data-view]"));
 const platforms=[...document.querySelectorAll("[data-os]")];
 const clone="git clone https://github.com/unddasnoch/spielhafen.git\ncd spielhafen";
 const steps=$("#steps"), field=$("#ip");
-let os="debian";
+const routes=[...document.querySelectorAll("[data-route]")];
+let os="debian",route="repo";
+const defaultRoute=()=>["casaos","unraid"].includes(os)?"compose":"repo";
+const anchor=()=>`#install-${os}${route===defaultRoute()?"":"-"+route}`;
+function runCommand(image,host){
+  const root=os==="casaos"?"/DATA/AppData/spielhafen":os==="unraid"?"/mnt/user/appdata/spielhafen":"/opt/spielhafen";
+  return [
+    "docker run -d --name spielhafen-panel --restart unless-stopped",
+    "--user 0:0 --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --cap-add FOWNER",
+    "--security-opt no-new-privileges:true -p 3000:3000",
+    `-e PANEL_PUBLIC_HOST=${host} -e PANEL_PUBLIC_PORT=3000 -e PANEL_PUBLIC_BIND=0.0.0.0`,
+    `-v ${root}/data:/data -v ${root}/keys:/keys`,
+    "-v /var/run/docker.sock:/var/run/docker.sock",
+    `${image} node nas.mjs`
+  ].join(" \\\n  ")+" && \\\ndocker logs --follow spielhafen-panel";
+}
 const defaultHint=$("#hint").textContent;
 function step(title,text){
   const h=document.createElement("h4"), p=document.createElement("p");
@@ -76,9 +91,15 @@ function importGuide(casa){
 function render(){
   const platform=platforms.find(b=>b.dataset.os===os);
   platforms.forEach(b=>b.setAttribute("aria-pressed",b===platform));
-  const nas=["casaos","unraid"].includes(os), manual=os==="compose";
-  $("#method").textContent=platform.textContent+(nas?" · Compose-Import":manual?" · Manuell":" · Installationsskript");
-  $("#direct").href="#install-"+os;
+  const nas=["casaos","unraid"].includes(os);
+  const selected=routes.find(b=>b.dataset.route===route);
+  routes.forEach(b=>b.setAttribute("aria-pressed",b===selected));
+  $("#method").textContent=platform.textContent+" · "+selected.querySelector("strong").textContent;
+  $("#direct").href=anchor();
+  $("#requirement").innerHTML=route==="image"?
+    "Du brauchst Docker und das entpackte NAS-Paket. Dieser Weg funktioniert ohne GitHub-Zugang und ohne Compose.":
+    route==="compose"&&nas?"Du brauchst das lokal geladene Image aus dem NAS-Paket oder Zugriff auf das private Repository. Wähle eine der beiden Quellen in Schritt 1.":
+    'Du brauchst Zugriff auf das private <a href="https://github.com/unddasnoch/spielhafen">GitHub-Repository</a>. '+(route==="repo"?"Das Tag <code>spielhafen:latest</code> wird lokal gebaut. Ein öffentlicher Docker-Download ist derzeit nicht verfügbar.":"Docker Engine und das Compose-Plugin müssen installiert sein.");
   const ip=field.value.trim(),parts=ip.split(".");
   const valid=parts.length===4&&parts.every(n=>/^(0|[1-9]\d{0,2})$/.test(n)&&+n<256)&&
     (parts[0]==="10"||ip.startsWith("192.168.")||parts[0]==="172"&&+parts[1]>=16&&+parts[1]<=31);
@@ -87,7 +108,12 @@ function render(){
   steps.replaceChildren();
   if(!valid)return;
   const host=ip+":3000";
-  if(nas){
+  if(route==="image"){
+    step("1. Image aus der Datei laden","Öffne das Terminal auf dem Server im entpackten Paketordner. Dieser Befehl importiert das Image einmalig.");
+    snippet(`docker load -i spielhafen-panel-${nasVersion}.tar`);
+    step("2. Container starten","Führe diesen Befehl für eine Neuinstallation aus. Er startet das Panel und zeigt das Protokoll mit dem Einrichtungscode.");
+    snippet(runCommand(`spielhafen-panel:${nasVersion}`,host));
+  }else if(route==="compose"&&nas){
     const casa=os==="casaos", file=`compose.${os}.yml`;
     step("1. Docker-Image laden","Entpacke das NAS-Paket auf dem Server. Öffne das Terminal im entpackten Ordner und lade das Image einmalig.");
     snippet(`docker load -i spielhafen-panel-${nasVersion}.tar`);
@@ -109,35 +135,43 @@ function render(){
     steps.append(fallback);
     snippet(`docker compose -f ${file} up -d --pull never`);
     fallback.append(steps.lastElementChild);
-    const script=document.createElement("details");
-    script.innerHTML="<summary>Alternativ per Installationsskript</summary>";
-    const note=document.createElement("p");
-    note.textContent=casa?"Das Skript verwendet Docker Compose mit benannten Volumes. Wähle nur einen Installationsweg.":"Das Skript startet Docker direkt und erstellt eine Unraid-Vorlage. Dafür ist kein Compose-Plugin nötig. Wähle nur einen Installationsweg.";
-    script.append(note);
-    steps.append(script);
-    snippet(`${clone}\nbash install.sh --public-host ${host}`);
-    script.append(steps.lastElementChild);
   }else{
+    const manual=route==="compose";
     step("1. Projekt herunterladen",manual?"Du brauchst Git, Docker Engine mit Compose und Zugriff auf den Docker-Socket.":"Öffne ein Terminal auf dem Server. Melde dich für Git mit deinem freigeschalteten GitHub-Konto an.");
-    snippet((manual?"":"sudo apt update\nsudo apt install -y git\n")+clone);
+    snippet((nas||manual?"":"sudo apt update\nsudo apt install -y git\n")+clone);
     if(manual){
       step("2. Panel bauen und starten","Diese Befehle gelten für eine Neuinstallation. Wenn bereits eine .env existiert, passe sie an, statt sie zu ersetzen.");
       snippet(`(set -C; printf 'DOCKER_GID=%s\\nPANEL_BIND=0.0.0.0\\nPANEL_PUBLIC_HOST=${host}\\n' "$(stat -c '%g' /var/run/docker.sock)" > .env) && docker compose up -d --build\ndocker compose logs panel`);
     }else{
-      step("2. Installation starten","Das Skript prüft den Rechner, bietet bei Bedarf die Docker-Installation an und startet Spielhafen. Bestätige die Rückfragen im Terminal.");
+      step("2. Aktuelles Image bauen und starten","Docker muss bereits laufen. Mit diesem Befehl baust du spielhafen:latest aus dem heruntergeladenen Stand. Das Tag aktualisiert sich nicht automatisch.");
+      snippet(`docker build -t spielhafen:latest -f deploy/Dockerfile . && \\\n${runCommand("spielhafen:latest",host)}`);
+      const alternative=document.createElement("details");
+      alternative.open=!nas;
+      alternative.innerHTML="<summary>Stattdessen mit dem Installationsskript starten</summary><p>Verwende diesen Befehl anstelle des manuellen Builds. Das Skript prüft die Voraussetzungen, bietet auf Debian und Ubuntu bei Bedarf Docker an und gibt einen Einrichtungslink aus. Auf Unraid erstellt es eine Vorlage ohne Compose-Plugin.</p>";
+      steps.append(alternative);
       snippet(`bash install.sh --public-host ${host}`);
+      alternative.append(steps.lastElementChild);
     }
   }
-  step("3. Konto einrichten",`Öffne http://${host} im Heimnetz. ${nas||manual?"Den Einrichtungscode findest du im Containerprotokoll oder in /data/SETUP-CODE.txt.":"Das Skript zeigt den Einrichtungslink mit Code an."} Lege dein erstes Administratorkonto an und folge dem Assistenten.`);
+  step("3. Konto einrichten",`Öffne http://${host} im Heimnetz. Den Einrichtungscode findest du im Containerprotokoll oder in /data/SETUP-CODE.txt. ${route!=="compose"?"Bei „docker logs --follow“ beendet Strg+C nur die Logansicht. ":""}Lege dein erstes Administratorkonto an und folge dem Assistenten.`);
 }
 function restore(){
-  os=platforms.find(b=>location.hash==="#install-"+b.dataset.os)?.dataset.os||"debian";
+  const [,system,mode]=location.hash.split("-");
+  os=platforms.find(b=>b.dataset.os===system)?.dataset.os||"debian";
+  route=system==="compose"?"compose":routes.find(b=>b.dataset.route===mode)?.dataset.route||defaultRoute();
   render();
   if(location.hash.startsWith("#install-"))$("#install").scrollIntoView();
 }
 platforms.forEach(b=>b.onclick=()=>{
+  const useDefault=route===defaultRoute();
   os=b.dataset.os;
-  history.replaceState(null,"","#install-"+os);
+  if(useDefault)route=defaultRoute();
+  history.replaceState(null,"",anchor());
+  render();
+});
+routes.forEach(b=>b.onclick=()=>{
+  route=b.dataset.route;
+  history.replaceState(null,"",anchor());
   render();
 });
 field.oninput=render;
