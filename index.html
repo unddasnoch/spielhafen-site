@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081923">
+  <meta name="description" content="Spielhafen verwaltet deine Gameserver und Anwendungen mit Docker. Installation für Debian, Ubuntu, CasaOS und Unraid.">
+  <title>Spielhafen · Deine Gameserver zu Hause</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="compose.js"></script>
+  <script defer src="install.js"></script>
+</head>
+<body id="start">
+<header><nav class="wrap" aria-label="Hauptnavigation">
+  <a class="brand" href="#start"><img src="mark.svg" width="36" height="36" alt="">Spielhafen</a>
+  <div class="links"><a href="#panel">Das Panel</a><a href="#spiele">Spiele</a><a href="#fragen">FAQ</a></div>
+  <a class="btn small" href="#install">Installieren <span>↗</span></a>
+</nav></header>
+<main>
+  <section class="hero">
+    <img class="coast" src="harbor.svg" alt="">
+    <div class="wrap intro">
+      <div class="tag"><i></i> Selbst gehostet · Docker</div>
+      <h1>Deine Server.<br><em>Dein Hafen.</em></h1>
+      <p>Starte Spielwelten, verwalte Mods und sichere eure Fortschritte. Alles in einem Panel auf deiner eigenen Hardware.</p>
+      <div class="actions"><a class="btn" href="#install">Spielhafen installieren <span>↓</span></a><a class="textlink" href="#panel">Panel ansehen →</a></div>
+    </div>
+  </section>
+  <section class="wrap block" id="panel">
+    <div class="tag">Das Panel</div>
+    <h2>Alles im Blick.</h2>
+    <div class="split">
+      <div class="choices" aria-label="Panel-Vorschau">
+        <button aria-pressed="true" data-view="0"><b>01</b><strong>Server verwalten</strong><small>Auslastung prüfen, Logs lesen und einzelne Server starten oder stoppen.</small></button>
+        <button aria-pressed="false" data-view="1"><b>02</b><strong>Welten sichern</strong><small>Backups planen, Sicherungen prüfen und Spielstände wiederherstellen.</small></button>
+        <button aria-pressed="false" data-view="2"><b>03</b><strong>Im Team arbeiten</strong><small>Zugriff pro Server vergeben und dein Konto mit einem zweiten Faktor schützen.</small></button>
+      </div>
+      <div class="preview">
+        <div class="bar"><img src="mark.svg" width="26" alt=""> Spielhafen <small>Beispielansicht</small></div>
+        <div id="demo" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+  <section id="spiele" class="wrap block">
+    <div class="tag">Aus dem Katalog</div><h2>Was spielt ihr heute?</h2>
+    <div class="titles"><span>Minecraft Java</span><span>Terraria</span><span>Counter-Strike 2</span><span>Valheim</span><span>Factorio</span><span>Rust</span><span>Palworld</span><span>Project Zomboid</span><span>Team Fortress 2</span><span>Hytale</span></div>
+    <p>Je nach Spiel brauchst du eine Lizenz, Serverdateien oder einen Anbieter-Token. Experimentelle Einträge sind im Panel gekennzeichnet.</p>
+    <p><strong>Auch für eigene Apps:</strong> Verbinde ein GitHub-Repository für Node.js, Python, .NET, Java oder Ruby on Rails. Auf Wunsch prüft Spielhafen alle fünf Minuten auf neue Commits.</p>
+  </section>
+  <section id="install" class="wrap block">
+    <div class="tag">Installation</div><h2>Wo läuft dein Server?</h2>
+    <p>Linux x86-64 · Empfohlen: mindestens 8 GiB RAM und 50 GB freier Speicher. Je nach Spiel brauchst du mehr.</p>
+    <div class="picker" aria-label="Installationsweg">
+      <button data-os="debian">Debian</button><button data-os="ubuntu">Ubuntu</button><button data-os="casaos">CasaOS</button><button data-os="unraid">Unraid</button><button data-os="compose">Docker Compose</button>
+    </div>
+    <div class="guide">
+      <div class="guidehead"><h3 id="method"></h3><a id="direct" href="#install">Link zum Abschnitt ↗</a></div>
+      <p class="notice"><strong>Projektzugang erforderlich.</strong> Das <a href="https://github.com/unddasnoch/spielhafen">GitHub-Repository</a> ist privat. Für die NAS-Installation kannst du alternativ ein bereits erhaltenes Spielhafen-NAS-Paket verwenden.</p>
+      <label for="ip">LAN-IP deines Servers</label>
+      <input id="ip" type="text" value="192.168.1.50" autocomplete="off" spellcheck="false" aria-describedby="hint">
+      <small id="hint">Beispiel ersetzen. Die Adresse wird nur in diesem Browser verarbeitet.</small>
+      <div id="steps"></div>
+      <noscript>Aktiviere JavaScript für die Befehle und die persönliche Compose-Datei.</noscript>
+    </div>
+    <p class="safety"><strong>Nur im vertrauten Netzwerk einrichten.</strong> Der Docker-Socket gibt dem Panel weitreichende Rechte auf dem Host. Port 3000 wird auf allen Schnittstellen veröffentlicht. Beschränke ihn per Firewall auf das Heimnetz und richte keine öffentliche Portweiterleitung ein.</p>
+  </section>
+  <section class="wrap block" id="fragen">
+    <div class="tag">FAQ</div><h2>Häufige Fragen</h2>
+    <details><summary>Wo finde ich den Einrichtungscode?</summary><p>Das Installationsskript zeigt einen Einrichtungslink an. Bei Compose findest du den Code im Panel-Protokoll oder in <code>/data/SETUP-CODE.txt</code> im Container. Behandle ihn wie ein Passwort.</p></details>
+    <details><summary>Kann ich den Server zuerst prüfen?</summary><p>Im Projektordner prüft <code>bash install.sh --check</code> die Voraussetzungen, ohne das Panel zu starten. Mit <code>bash install.sh --help</code> siehst du die verfügbaren Optionen.</p></details>
+    <details><summary>Wie kommen Freunde auf meinen Server?</summary><p>Im Heimnetz genügt die lokale Serveradresse mit dem Spielport. Für externe Spieler kannst du je nach Anschluss Spielports freigeben oder einen Tunnel einrichten. Das Panel selbst muss dafür nicht öffentlich erreichbar sein.</p></details>
+    <details><summary>Wie sichere ich eine bestehende Installation?</summary><p>Erstelle Spielbackups und sichere die Server-Volumes. Stoppe vor einem Umzug das bisherige Panel und sichere Datenverzeichnis und Schlüssel zusammen. Starte niemals zwei Panels mit denselben Daten.</p></details>
+    <details><summary>Was ist auf einem NAS bereits getestet?</summary><p>Die Compose-Vorlagen wurden in Docker mit isolierten Volumes geprüft. Die Importdialoge und Speicherpfade auf echten CasaOS- und Unraid-Systemen stehen noch zur Prüfung aus.</p></details>
+  </section>
+</main>
+<footer class="wrap"><a class="brand" href="#start"><img src="mark.svg" width="30" alt="">Spielhafen</a><a href="#start">Nach oben ↑</a></footer>
+</body>
+</html>
