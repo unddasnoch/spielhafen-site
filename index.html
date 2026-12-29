@@ -59,12 +59,15 @@
       <button data-route="compose"><strong>Docker Compose</strong><small>Du möchtest den Server mit einer YAML-Datei verwalten.</small></button>
       <button data-route="repo"><strong>Repository · latest</strong><small>Aktuellen Quellcode selbst bauen oder das Skript nutzen.</small></button>
     </div>
+    <div id="unraid-guides" class="unraid-guides" hidden></div>
     <div class="guide">
       <div class="guidehead"><h3 id="method"></h3><a id="direct" href="#install">Link zum Abschnitt ↗</a></div>
       <p class="notice" id="requirement"></p>
-      <label for="ip">LAN-IP deines Servers</label>
-      <input id="ip" type="text" value="192.168.1.50" autocomplete="off" spellcheck="false" aria-describedby="hint">
-      <small id="hint">Beispiel ersetzen. Die Adresse wird nur in diesem Browser verarbeitet.</small>
+      <div id="host-field">
+        <label for="ip">LAN-IP deines Servers</label>
+        <input id="ip" type="text" value="192.168.1.50" autocomplete="off" spellcheck="false" aria-describedby="hint">
+        <small id="hint">Beispiel ersetzen. Die Adresse wird nur in diesem Browser verarbeitet.</small>
+      </div>
       <div id="steps"></div>
       <noscript>Aktiviere JavaScript für die Befehle und die persönliche Compose-Datei.</noscript>
     </div>

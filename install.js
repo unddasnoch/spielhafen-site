@@ -14,7 +14,7 @@ preview($("[data-view]"));
 
 const platforms=[...document.querySelectorAll("[data-os]")];
 const clone="git clone https://github.com/unddasnoch/spielhafen.git\ncd spielhafen";
-const steps=$("#steps"), field=$("#ip");
+const steps=$("#steps"), field=$("#ip"), hostField=$("#host-field"), unraidGuides=$("#unraid-guides"), routeBox=document.querySelector(".routes");
 const routes=[...document.querySelectorAll("[data-route]")];
 let os="debian",route="repo";
 const defaultRoute=()=>os==="unraid"?"image":os==="casaos"?"compose":"repo";
@@ -90,12 +90,86 @@ function importGuide(casa){
     <small>Stand: Dezember 2026 · <a href="https://ca.unraid.net/apps/compose-manager-plus-0wft8je0ra0zhy" target="_blank" rel="noopener noreferrer">Unraid-Plugin ↗</a> · <a href="https://github.com/mstrhakr/compose_plugin#readme" target="_blank" rel="noopener noreferrer">Anleitung mit Bildern ↗</a></small>`;
   steps.append(guide);
 }
+function renderUnraid(){
+  const releaseUrl=`${release}/spielhafen-linux-amd64.tar.gz`;
+  const xmlUrl=`${release}/spielhafen.xml`;
+  unraidGuides.innerHTML=`
+    <details open>
+      <summary><strong>Empfohlen: Docker-Image laden</strong><small>Der einfachste Weg – einmal laden, dann im Unraid-Docker-Menü anlegen.</small></summary>
+      <div class="unraid-card">
+        <p>Du brauchst kein Repository und keine IP-Eingabe. Das Image wird lokal auf Unraid geladen.</p>
+        <ol>
+          <li>Öffne in Unraid oben rechts das <strong>Terminal</strong> (<code>&gt;_</code>) und kopiere diesen Befehl hinein:</li>
+        </ol>
+        <div class="code"><div class="tools"><button class="copy">Kopieren</button></div><pre tabindex="0">curl -fL ${releaseUrl} -o /tmp/spielhafen.tar.gz && docker load -i /tmp/spielhafen.tar.gz && rm /tmp/spielhafen.tar.gz</pre></div>
+        <ol start="2">
+          <li>Öffne <strong>Docker → Add Container</strong>. Klicke bei <strong>Template</strong> auf <strong>User Templates</strong> und wähle <strong>Spielhafen</strong>.</li>
+          <li>Prüfe bei <strong>Repository</strong> den Wert <code>spielhafen:latest</code>. Lass <strong>Privileged</strong> deaktiviert. Die vorgeschlagenen Pfade unter <code>/mnt/user/appdata/spielhafen</code> kannst du so übernehmen.</li>
+          <li>Klicke auf <strong>Apply</strong>. Unraid legt den Container an und startet ihn.</li>
+          <li>Öffne beim Spielhafen-Container <strong>Logs</strong>. Der dort angezeigte Einrichtungscode führt dich durch die erste Einrichtung.</li>
+        </ol>
+        <p class="unraid-tip"><strong>Vorlage fehlt?</strong> Lade zuerst die <a href="${xmlUrl}" download="spielhafen.xml">Unraid-XML-Vorlage herunter</a>, speichere sie in <code>/boot/config/plugins/dockerMan/templates-user/</code> und öffne danach erneut <strong>Docker → Add Container</strong>.</p>
+      </div>
+    </details>
+    <details>
+      <summary><strong>Docker Compose</strong><small>Für Unraid mit Compose Manager Plus oder dem älteren Compose Manager.</small></summary>
+      <div class="unraid-card">
+        <p>Dieser Weg ist praktisch, wenn du deine Container bereits mit Compose verwaltest.</p>
+        <ol>
+          <li>Öffne <strong>Apps</strong>, installiere <strong>Compose Manager Plus</strong> und öffne danach <strong>Docker → Compose</strong>.</li>
+          <li>Klicke auf <strong>Add Stack</strong>, nenne den Stack <code>spielhafen</code> und öffne <strong>Edit Stack</strong>.</li>
+          <li>Füge die heruntergeladene Compose-Datei ein und speichere sie.</li>
+          <li>Klicke beim Stack auf <strong>Compose Up</strong>. Öffne anschließend die Container-<strong>Logs</strong> für den Einrichtungscode.</li>
+        </ol>
+        <p class="unraid-tip"><strong>Älteres Menü?</strong> Öffne <strong>Docker → Compose</strong> → <strong>Add New Stack</strong>. Beim vorhandenen Stack: Zahnrad → <strong>Edit Stack</strong> → Compose-Datei bearbeiten → speichern → <strong>Compose Up</strong>.</p>
+        <p class="unraid-links"><a href="https://raw.githubusercontent.com/unddasnoch/spielhafen/main/deploy/compose.unraid.yml" target="_blank" rel="noopener noreferrer">Compose-Datei auf GitHub öffnen ↗</a></p>
+      </div>
+    </details>
+    <details>
+      <summary><strong>Repository / selbst bauen</strong><small>Für Entwickler, die den Quellcode ändern oder selbst bauen möchten.</small></summary>
+      <div class="unraid-card">
+        <p>Dieser Weg ist nur nötig, wenn du bewusst aus dem öffentlichen Repository bauen möchtest.</p>
+        <ol>
+          <li>Öffne in Unraid das <strong>Terminal</strong> und lade das Repository herunter:</li>
+        </ol>
+        <div class="code"><div class="tools"><button class="copy">Kopieren</button></div><pre tabindex="0">git clone https://github.com/unddasnoch/spielhafen.git
+cd spielhafen
+docker build -t spielhafen:latest -f deploy/Dockerfile .</pre></div>
+        <ol start="2">
+          <li>Öffne danach <strong>Docker → Add Container</strong>, wähle eine User Template-Vorlage oder lege den Container wie im empfohlenen Weg an.</li>
+          <li>Setze <strong>Repository</strong> auf <code>spielhafen:latest</code>, lasse <strong>Privileged</strong> deaktiviert und klicke auf <strong>Apply</strong>.</li>
+          <li>Öffne die <strong>Logs</strong> und folge dem Einrichtungscode.</li>
+        </ol>
+      </div>
+    </details>`;
+  unraidGuides.querySelectorAll(".copy").forEach(button=>{
+    const pre=button.closest(".code").querySelector("pre");
+    button.onclick=async()=>{
+      try{await navigator.clipboard.writeText(pre.textContent);button.textContent="Kopiert ✓";}
+      catch{const range=document.createRange();range.selectNodeContents(pre);getSelection().removeAllRanges();getSelection().addRange(range);button.textContent="Markiert · manuell kopieren";}
+      setTimeout(()=>button.textContent="Kopieren",2400);
+    };
+  });
+}
 function render(){
   const platform=platforms.find(b=>b.dataset.os===os);
   platforms.forEach(b=>b.setAttribute("aria-pressed",b===platform));
   const nas=["casaos","unraid"].includes(os);
   const selected=routes.find(b=>b.dataset.route===route);
   routes.forEach(b=>b.setAttribute("aria-pressed",b===selected));
+  if(os==="unraid"){
+    routeBox.hidden=true;
+    hostField.hidden=true;
+    $(".guide").hidden=true;
+    unraidGuides.hidden=false;
+    $("#method").textContent="Unraid · Installation";
+    renderUnraid();
+    return;
+  }
+  routeBox.hidden=false;
+  hostField.hidden=false;
+  $(".guide").hidden=false;
+  unraidGuides.hidden=true;
   $("#method").textContent=platform.textContent+" · "+selected.querySelector("strong").textContent;
   $("#direct").href=anchor();
   $("#requirement").innerHTML=route==="image"||route==="compose"&&nas?

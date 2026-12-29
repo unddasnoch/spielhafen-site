@@ -56,6 +56,7 @@ small{font-size:14px;line-height:1.6;color:var(--dim)}
 .titles span{background:#112a36;font-weight:550}
 .picker{margin:32px 0 16px}
 .routes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.routes[hidden],.guide[hidden],.unraid-guides[hidden],#host-field[hidden]{display:none}
 .routes button{text-align:left;padding:18px;border:1px solid #34525e;border-radius:14px;display:grid;align-content:start;gap:5px}
 .routes button:hover,.routes [aria-pressed=true]{border-color:var(--mint)}
 .routes [aria-pressed=true]{color:var(--mint);background:#123735}
@@ -64,6 +65,24 @@ small{font-size:14px;line-height:1.6;color:var(--dim)}
 .picker button:hover,.copy:hover{border-color:var(--mint)}
 .picker [aria-pressed=true]{background:var(--mint);color:#082522;border-color:var(--mint);font-weight:700}
 .guide{padding:clamp(18px,4vw,46px)}
+.unraid-guides{display:grid;gap:12px;margin:6px 0 20px}
+.unraid-guides details{min-width:0;overflow:hidden;background:linear-gradient(135deg,#132f39,#0c212e);border:1px solid #31515b;border-radius:18px;padding:0 22px;box-shadow:0 18px 42px #00101732}
+.unraid-guides details[open]{border-color:#5eaa9b}
+.unraid-guides summary{padding:20px 0;font-size:18px}
+.unraid-guides summary small{display:block;font-size:13px;font-weight:400;margin-top:3px}
+.unraid-card{min-width:0;padding:0 0 20px}
+.unraid-card p{margin:0 0 14px}
+.unraid-card ol{list-style:none;padding:0;margin:20px 0 0;counter-reset:unraid}
+.unraid-card ol[start="2"]{counter-reset:unraid 1}
+.unraid-card li{position:relative;padding:0 0 17px 45px;color:var(--dim);counter-increment:unraid}
+.unraid-card li:last-child{padding-bottom:0}
+.unraid-card li:before{content:counter(unraid);position:absolute;left:0;top:1px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#193e42;color:var(--mint);font-weight:700}
+.unraid-card strong,.unraid-card code{color:var(--ink)}
+.unraid-card code{color:#ddf5eb}
+.unraid-tip{border-left:3px solid var(--mint);padding:8px 14px;margin-top:18px;background:#0d292d}
+.unraid-links{font-size:13px;color:var(--dim);margin-top:20px}
+.unraid-links a{color:var(--mint);text-decoration:underline;text-underline-offset:4px}
+.unraid-card .code{min-width:0;max-width:100%}
 .guidehead{flex-wrap:wrap;gap:8px}
 h3{font-size:clamp(23px,3vw,32px);letter-spacing:-.04em;margin:0}
 .guide a{color:var(--mint);text-decoration:underline;text-underline-offset:4px}
@@ -109,6 +128,7 @@ footer{padding:36px 0}
  .small{padding:8px 11px;gap:6px;font-size:13px}
  h1{font-size:15vw}.actions{gap:15px}.intro{padding-top:42px}
  .picker button,.titles span{font-size:14px;padding:8px 11px}
- .choices button{padding:14px;gap:4px 11px}.row,small{font-size:13px}
+  .choices button{padding:14px;gap:4px 11px}.row,small{font-size:13px}
+  .unraid-guides details{padding:0 15px}.unraid-guides summary{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
