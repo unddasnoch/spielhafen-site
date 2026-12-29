@@ -91,22 +91,16 @@ function importGuide(casa){
   steps.append(guide);
 }
 function renderUnraid(){
-  const releaseUrl=`${release}/spielhafen-linux-amd64.tar.gz`;
   unraidGuides.innerHTML=`
     <details open>
-      <summary><strong>Empfohlen: Docker-Image laden</strong><small>Der einfachste Weg – einmal laden, dann im Unraid-Docker-Menü anlegen.</small></summary>
+      <summary><strong>Empfohlen: direkt aus der Registry installieren</strong><small>Der einfache Weg – Unraid lädt das fertige Image automatisch.</small></summary>
       <div class="unraid-card">
-        <p>Du lädst das Image einmal lokal und trägst danach die Werte im normalen Unraid-Formular ein. Eine Netzwerkadresse musst du nicht eintragen.</p>
         <ol>
-          <li>Öffne in Unraid oben rechts das <strong>Terminal</strong> (<code>&gt;_</code>) und kopiere diesen Befehl hinein:</li>
-        </ol>
-        <div class="code"><div class="tools"><button class="copy">Kopieren</button></div><pre tabindex="0">curl -fL ${releaseUrl} -o /tmp/spielhafen.tar.gz && docker load -i /tmp/spielhafen.tar.gz && rm /tmp/spielhafen.tar.gz</pre></div>
-        <ol start="2">
           <li>Öffne <strong>Docker → Add Container</strong>. Wähle bei <strong>Template</strong> zuerst <strong>User Templates → Spielhafen</strong>. Falls die Vorlage noch nicht vorhanden ist, klicke einfach auf <strong>Add Container</strong> ohne Vorlage.</li>
-          <li>Trage die folgenden Werte in das Formular ein. Nicht aufgeführte Standardfelder lässt du unverändert:
+          <li>Trage die folgenden Werte in das Formular ein. Nicht aufgeführte Standardfelder lässt du unverändert. Unraid lädt <code>ghcr.io/unddasnoch/spielhafen:latest</code> beim Erstellen automatisch:
             <div class="unraid-fields">
               <div><b>Name</b><code>spielhafen</code></div>
-              <div><b>Repository</b><code>spielhafen:latest</code></div>
+              <div><b>Repository</b><code>ghcr.io/unddasnoch/spielhafen:latest</code></div>
               <div><b>Network Type</b><code>bridge</code></div>
               <div><b>WebUI / Port</b><code>3000 → 3000/TCP</code></div>
               <div><b>Path: /data</b><code>/mnt/user/appdata/spielhafen/data</code></div>
