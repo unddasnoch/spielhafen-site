@@ -92,23 +92,34 @@ function importGuide(casa){
 }
 function renderUnraid(){
   const releaseUrl=`${release}/spielhafen-linux-amd64.tar.gz`;
-  const xmlUrl=`${release}/spielhafen.xml`;
   unraidGuides.innerHTML=`
     <details open>
       <summary><strong>Empfohlen: Docker-Image laden</strong><small>Der einfachste Weg – einmal laden, dann im Unraid-Docker-Menü anlegen.</small></summary>
       <div class="unraid-card">
-        <p>Du brauchst kein Repository und keine IP-Eingabe. Das Image wird lokal auf Unraid geladen.</p>
+        <p>Du lädst das Image einmal lokal und trägst danach die Werte im normalen Unraid-Formular ein. Eine Netzwerkadresse musst du nicht eintragen.</p>
         <ol>
           <li>Öffne in Unraid oben rechts das <strong>Terminal</strong> (<code>&gt;_</code>) und kopiere diesen Befehl hinein:</li>
         </ol>
         <div class="code"><div class="tools"><button class="copy">Kopieren</button></div><pre tabindex="0">curl -fL ${releaseUrl} -o /tmp/spielhafen.tar.gz && docker load -i /tmp/spielhafen.tar.gz && rm /tmp/spielhafen.tar.gz</pre></div>
         <ol start="2">
-          <li>Öffne <strong>Docker → Add Container</strong>. Klicke bei <strong>Template</strong> auf <strong>User Templates</strong> und wähle <strong>Spielhafen</strong>.</li>
-          <li>Prüfe bei <strong>Repository</strong> den Wert <code>spielhafen:latest</code>. Lass <strong>Privileged</strong> deaktiviert. Die vorgeschlagenen Pfade unter <code>/mnt/user/appdata/spielhafen</code> kannst du so übernehmen.</li>
+          <li>Öffne <strong>Docker → Add Container</strong>. Wähle bei <strong>Template</strong> zuerst <strong>User Templates → Spielhafen</strong>. Falls die Vorlage noch nicht vorhanden ist, klicke einfach auf <strong>Add Container</strong> ohne Vorlage.</li>
+          <li>Trage die folgenden Werte in das Formular ein. Nicht aufgeführte Standardfelder lässt du unverändert:
+            <div class="unraid-fields">
+              <div><b>Name</b><code>spielhafen</code></div>
+              <div><b>Repository</b><code>spielhafen:latest</code></div>
+              <div><b>Network Type</b><code>bridge</code></div>
+              <div><b>WebUI / Port</b><code>3000 → 3000/TCP</code></div>
+              <div><b>Path: /data</b><code>/mnt/user/appdata/spielhafen/data</code></div>
+              <div><b>Path: /keys</b><code>/mnt/user/appdata/spielhafen/keys</code></div>
+              <div><b>Path: /var/run/docker.sock</b><code>/var/run/docker.sock</code><small>Advanced · Read/Write</small></div>
+              <div><b>Privileged</b><code>deaktiviert</code></div>
+            </div>
+          </li>
+          <li>Öffne bei Bedarf <strong>Extra Parameters</strong> und trage ein: <code>--cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID --cap-add=FOWNER --security-opt=no-new-privileges:true</code></li>
           <li>Klicke auf <strong>Apply</strong>. Unraid legt den Container an und startet ihn.</li>
           <li>Öffne beim Spielhafen-Container <strong>Logs</strong>. Der dort angezeigte Einrichtungscode führt dich durch die erste Einrichtung.</li>
         </ol>
-        <p class="unraid-tip"><strong>Vorlage fehlt?</strong> Lade zuerst die <a href="${xmlUrl}" download="spielhafen.xml">Unraid-XML-Vorlage herunter</a>, speichere sie in <code>/boot/config/plugins/dockerMan/templates-user/</code> und öffne danach erneut <strong>Docker → Add Container</strong>.</p>
+        <p class="unraid-tip"><strong>Vorlage nachladen?</strong> Lade die <a href="https://raw.githubusercontent.com/unddasnoch/spielhafen/main/deploy/spielhafen.xml" target="_blank" rel="noopener noreferrer">Unraid-XML-Vorlage auf GitHub</a> herunter und speichere sie in <code>/boot/config/plugins/dockerMan/templates-user/</code>. Danach erscheint sie unter <strong>Docker → Add Container → User Templates</strong>.</p>
       </div>
     </details>
     <details>

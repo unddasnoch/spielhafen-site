@@ -79,6 +79,11 @@ small{font-size:14px;line-height:1.6;color:var(--dim)}
 .unraid-card li:before{content:counter(unraid);position:absolute;left:0;top:1px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#193e42;color:var(--mint);font-weight:700}
 .unraid-card strong,.unraid-card code{color:var(--ink)}
 .unraid-card code{color:#ddf5eb}
+.unraid-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 2px}
+.unraid-fields>div{display:grid;gap:2px;padding:10px 12px;background:#0b2029;border:1px solid #264852;border-radius:10px;min-width:0}
+.unraid-fields b{font-size:13px;color:var(--ink)}
+.unraid-fields code{overflow-wrap:anywhere;font-size:13px}
+.unraid-fields small{font-size:12px}
 .unraid-tip{border-left:3px solid var(--mint);padding:8px 14px;margin-top:18px;background:#0d292d}
 .unraid-links{font-size:13px;color:var(--dim);margin-top:20px}
 .unraid-links a{color:var(--mint);text-decoration:underline;text-underline-offset:4px}
@@ -130,5 +135,6 @@ footer{padding:36px 0}
  .picker button,.titles span{font-size:14px;padding:8px 11px}
   .choices button{padding:14px;gap:4px 11px}.row,small{font-size:13px}
   .unraid-guides details{padding:0 15px}.unraid-guides summary{font-size:16px}
+  .unraid-fields{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
