@@ -101,6 +101,12 @@ summary{cursor:pointer;font-size:18px;font-weight:650}
 .step .shot{margin-top:18px;max-width:520px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 Consolas,monospace;color:#bcf9ed}
 .copy{font-size:14px}
+.nas-fields,.nas-value{display:grid;grid-template-columns:2fr 1fr;gap:12px;align-items:center}
+.nas-value{grid-template-columns:1fr 1.4fr auto;overflow-wrap:anywhere;border-bottom:1px solid var(--line);padding:12px 0;font-size:14px}
+.nas-value pre{margin:0;min-width:0}
+.step code{overflow-wrap:anywhere;color:var(--mint)}
+#xml[aria-disabled=true]{opacity:.5;pointer-events:none}
+@media(max-width:680px){.nas-value{grid-template-columns:minmax(0,1fr)}.step details{padding:10px}.nas-fields{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:980px){
   .tools #menu{display:block;font-size:23px}
   nav{display:none}
