@@ -1,270 +1,72 @@
-const $=selector=>document.querySelector(selector);
-const views=[
-  ["Meine Server",["Minecraft · Nordlicht","Online"],["Terraria · Küstenwald","Online"],["Valheim · Fjord","Gestoppt"]],
-  ["Backups · Nordlicht",["Automatische Sicherung","Täglich um 04:00"],["Letztes Backup","Heute, 04:00"],["Prüfsumme","Geprüft"]],
-  ["Team · Nordlicht",["Mika","Verwaltung"],["Alex","Konsole"],["Zwei-Faktor-Anmeldung","Aktiv"]]
-];
-function preview(button){
-  document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b===button));
-  const [title,...rows]=views[button.dataset.view];
-  $("#demo").innerHTML=`<div><h4>${title}</h4>${rows.map(([name,value])=>`<div class="row">${name}<span>${value}</span></div>`).join("")}</div>`;
+const systems={debian:'Debian',ubuntu:'Ubuntu',casaos:'CasaOS',unraid:'Unraid',compose:'Docker Compose',windows:'Windows'};
+const clone=`git clone --branch v1.24.0 ${repo}.git`;
+const initial=location.hash.replace(/^#install-?/,'').split('-')[0];
+let os=Object.hasOwn(systems,initial)?initial:'debian';
+main.className='wrap narrow';
+main.innerHTML=intro('Spielhafen / Installation',t('Los geht’s.','Let’s get started.'),t('Wähle das System, auf dem die Spielserver laufen sollen. Du brauchst einen x86-64-Rechner. Plane mindestens 8 GiB RAM und 50 GB freien Speicher ein.','Choose the machine that will run your game servers. Use an x86-64 system. Plan for at least 8 GiB RAM and 50 GB free storage.'))+
+`<div class="filters">${Object.entries(systems).map(([id,name])=>`<button data-os="${id}">${name}</button>`).join('')}</div>
+<div class="notice">${t('Nur für neue Installationen. Das Panel erhält über Docker weitreichenden Zugriff auf deinen Rechner. Verwende es nur lokal oder im geschützten Heimnetz. Gib Port 3000 nie im Router frei.','For new installations only. Docker gives the panel extensive access to your computer. Use it locally or on a trusted LAN. Never forward port 3000 on your router.')}</div>
+<div id="guide"></div><p>${link('faq',t('Fragen zu Backups oder Einrichtungscodes?','Questions about backups or setup codes?'))} · <a href="${repo}/tree/v1.24.0">${t('Dokumentation','Documentation')} ↗</a></p>`;
+const step=(n,title,body)=>`<section class="step"><small>${t('Schritt','Step')} ${n} / 4</small><h3>${title}</h3>${body}</section>`;
+function code(text){
+  return `<pre>${text.replaceAll('&','&amp;').replaceAll('<','&lt;')}</pre><button class="copy">${t('Kopieren','Copy')}</button>`;
 }
-document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>preview(b));
-preview($("[data-view]"));
-
-const platforms=[...document.querySelectorAll("[data-os]")];
-const clone="git clone https://github.com/unddasnoch/spielhafen.git\ncd spielhafen";
-const steps=$("#steps"), field=$("#ip"), hostField=$("#host-field"), unraidGuides=$("#unraid-guides"), routeBox=document.querySelector(".routes");
-const routes=[...document.querySelectorAll("[data-route]")];
-let os="debian",route="repo";
-const defaultRoute=()=>os==="unraid"?"image":os==="casaos"?"compose":"repo";
-const release=`https://github.com/unddasnoch/spielhafen/releases/download/v${nasVersion}`;
-const loadImage=`curl -fL ${release}/spielhafen-linux-amd64.tar.gz -o /tmp/spielhafen.tar.gz &&\ndocker load -i /tmp/spielhafen.tar.gz && rm /tmp/spielhafen.tar.gz`;
-const anchor=()=>`#install-${os}${route===defaultRoute()?"":"-"+route}`;
-function runCommand(image,host){
-  const root=os==="casaos"?"/DATA/AppData/spielhafen":os==="unraid"?"/mnt/user/appdata/spielhafen":"/opt/spielhafen";
-  return [
-    "docker run -d --name spielhafen-panel --restart unless-stopped",
-    "--user 0:0 --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --cap-add FOWNER",
-    "--security-opt no-new-privileges:true -p 3000:3000",
-    `-e PANEL_PUBLIC_HOST=${host} -e PANEL_PUBLIC_PORT=3000 -e PANEL_PUBLIC_BIND=0.0.0.0`,
-    `-v ${root}/data:/data -v ${root}/keys:/keys`,
-    "-v /var/run/docker.sock:/var/run/docker.sock",
-    `${image} node nas.mjs`
-  ].join(" \\\n  ")+" && \\\ndocker logs --follow spielhafen-panel";
-}
-const defaultHint=$("#hint").textContent;
-function step(title,text){
-  const h=document.createElement("h4"), p=document.createElement("p");
-  h.textContent=title;p.textContent=text;steps.append(h,p);
-}
-function snippet(text,file){
-  const block=document.createElement("div");
-  block.className="code";
-  block.innerHTML='<div class="tools"><button class="copy">Kopieren</button></div><pre tabindex="0"></pre>';
-  const pre=block.querySelector("pre"),button=block.querySelector("button");
-  pre.textContent=text;
-  button.onclick=async()=>{
-    try{
-      await navigator.clipboard.writeText(text);
-      button.textContent="Kopiert ✓";
-    }catch{
-      if(pre.parentElement.tagName==="DETAILS")pre.parentElement.open=true;
-      const range=document.createRange();range.selectNodeContents(pre);
-      getSelection().removeAllRanges();getSelection().addRange(range);
-      button.textContent="Markiert · manuell kopieren";
-    }
-    setTimeout(()=>button.textContent="Kopieren",2400);
-  };
-  if(file){
-    const link=document.createElement("a");
-    link.download=file;link.textContent="YAML herunterladen";
-    link.href="data:text/yaml;charset=utf-8,"+encodeURIComponent(text);
-    button.before(link);
-  }
-  steps.append(block);
-}
-function importGuide(casa){
-  const guide=document.createElement("div");
-  guide.className="walkthrough";
-  guide.innerHTML=casa?`
-    <ol>
-      <li>Öffne auf der CasaOS-Startseite den <strong>App Store</strong>.</li>
-      <li>Klicke oben rechts auf <strong>Benutzerdefinierte Installation</strong> (Custom Install).</li>
-      <li>Klicke im neuen Fenster oben rechts auf das Symbol <strong>Importieren</strong> (Import).</li>
-      <li>Wähle <strong>Docker Compose</strong>. Füge den kopierten Text ein oder ziehe <code>compose.casaos.yml</code> ins Upload-Feld.</li>
-      <li>Klicke auf <strong>Speichern</strong> (Submit). Prüfe Port <strong>3000</strong> und die Ordner unter <code>/DATA/AppData/spielhafen</code>. Klicke auf <strong>Installieren</strong>.</li>
-    </ol>
-    <small>Stand: Dezember 2026 · <a href="https://casaos.io/" target="_blank" rel="noopener noreferrer">CasaOS-FAQ ↗</a></small>`:`
-    <ol>
-      <li>Öffne in Unraid <strong>Apps</strong>. Falls Unraid zuerst <strong>Community Applications</strong> anbietet, installiere es.</li>
-      <li>Suche nach <strong>Compose Manager Plus</strong> und klicke auf <strong>Install</strong>. Ist das Plugin schon da, gehe direkt weiter.</li>
-      <li>Öffne <strong>Docker → Compose</strong>. Je nach Einstellung steht <strong>Compose</strong> direkt oben im Menü.</li>
-      <li>Klicke auf <strong>Add Stack</strong>. Gib <code>spielhafen</code> als Namen ein und bestätige. Der Editor öffnet sich automatisch.</li>
-      <li>Füge im Reiter <strong>Compose</strong> den kopierten Text ein. Speichere mit <kbd>Strg</kbd> + <kbd>S</kbd> und schließe den Editor.</li>
-      <li>Klicke bei <strong>spielhafen</strong> auf <strong>Compose Up</strong>. Die Daten liegen unter <code>/mnt/user/appdata/spielhafen</code>.</li>
-    </ol>
-    <details><summary>Du siehst „Add New Stack“ und ein Zahnrad?</summary>
-      <p>Du nutzt vermutlich den älteren Docker Compose Manager. Öffne <strong>Docker</strong> und scrolle nach unten zu <strong>Compose</strong>. Wähle <strong>Add New Stack</strong> und nenne ihn <code>spielhafen</code>. Bei einem vorhandenen Stack öffnest du direkt das Zahnrad → <strong>Edit Stack → Compose File</strong> (oder <strong>Edit Compose</strong>). Text einfügen, speichern und <strong>Compose Up</strong> anklicken.</p>
-    </details>
-    <small>Stand: Dezember 2026 · <a href="https://ca.unraid.net/apps/compose-manager-plus-0wft8je0ra0zhy" target="_blank" rel="noopener noreferrer">Unraid-Plugin ↗</a> · <a href="https://github.com/mstrhakr/compose_plugin#readme" target="_blank" rel="noopener noreferrer">Anleitung mit Bildern ↗</a></small>`;
-  steps.append(guide);
-}
-function renderUnraid(){
-  unraidGuides.innerHTML=`
-    <details open>
-      <summary><strong>Empfohlen: direkt aus der Registry installieren</strong><small>Der einfache Weg – Unraid lädt das fertige Image automatisch.</small></summary>
-      <div class="unraid-card">
-        <ol>
-          <li>Öffne <strong>Docker → Add Container</strong>. Wähle bei <strong>Template</strong> zuerst <strong>User Templates → Spielhafen</strong>. Falls die Vorlage noch nicht vorhanden ist, klicke einfach auf <strong>Add Container</strong> ohne Vorlage.</li>
-          <li>Trage die folgenden Werte in das Formular ein. Nicht aufgeführte Standardfelder lässt du unverändert. Unraid lädt <code>ghcr.io/unddasnoch/spielhafen:latest</code> beim Erstellen automatisch:
-            <div class="unraid-fields">
-              <div><b>Name</b><code>spielhafen</code></div>
-              <div><b>Repository</b><code>ghcr.io/unddasnoch/spielhafen:latest</code></div>
-              <div><b>Network Type</b><code>bridge</code></div>
-              <div><b>WebUI / Port</b><code>3000 → 3000/TCP</code></div>
-              <div><b>Path: /data</b><code>/mnt/user/appdata/spielhafen/data</code></div>
-              <div><b>Path: /keys</b><code>/mnt/user/appdata/spielhafen/keys</code></div>
-              <div><b>Path: /var/run/docker.sock</b><code>/var/run/docker.sock</code><small>Advanced · Read/Write</small></div>
-              <div><b>Privileged</b><code>deaktiviert</code></div>
-            </div>
-          </li>
-          <li>Öffne bei Bedarf <strong>Extra Parameters</strong> und trage ein: <code>--cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID --cap-add=FOWNER --security-opt=no-new-privileges:true</code></li>
-          <li>Klicke auf <strong>Apply</strong>. Unraid legt den Container an und startet ihn.</li>
-          <li>Öffne beim Spielhafen-Container <strong>Logs</strong>. Der dort angezeigte Einrichtungscode führt dich durch die erste Einrichtung.</li>
-        </ol>
-        <p class="unraid-tip"><strong>Vorlage nachladen?</strong> Lade die <a href="https://raw.githubusercontent.com/unddasnoch/spielhafen/main/deploy/spielhafen.xml" target="_blank" rel="noopener noreferrer">Unraid-XML-Vorlage auf GitHub</a> herunter und speichere sie in <code>/boot/config/plugins/dockerMan/templates-user/</code>. Danach erscheint sie unter <strong>Docker → Add Container → User Templates</strong>.</p>
-      </div>
-    </details>
-    <details>
-      <summary><strong>Docker Compose</strong><small>Für Unraid mit Compose Manager Plus oder dem älteren Compose Manager.</small></summary>
-      <div class="unraid-card">
-        <p>Dieser Weg ist praktisch, wenn du deine Container bereits mit Compose verwaltest.</p>
-        <ol>
-          <li>Öffne <strong>Apps</strong>, installiere <strong>Compose Manager Plus</strong> und öffne danach <strong>Docker → Compose</strong>.</li>
-          <li>Klicke auf <strong>Add Stack</strong>, nenne den Stack <code>spielhafen</code> und öffne <strong>Edit Stack</strong>.</li>
-          <li>Füge die heruntergeladene Compose-Datei ein und speichere sie.</li>
-          <li>Klicke beim Stack auf <strong>Compose Up</strong>. Öffne anschließend die Container-<strong>Logs</strong> für den Einrichtungscode.</li>
-        </ol>
-        <p class="unraid-tip"><strong>Älteres Menü?</strong> Öffne <strong>Docker → Compose</strong> → <strong>Add New Stack</strong>. Beim vorhandenen Stack: Zahnrad → <strong>Edit Stack</strong> → Compose-Datei bearbeiten → speichern → <strong>Compose Up</strong>.</p>
-        <p class="unraid-links"><a href="https://raw.githubusercontent.com/unddasnoch/spielhafen/main/deploy/compose.unraid.yml" target="_blank" rel="noopener noreferrer">Compose-Datei auf GitHub öffnen ↗</a></p>
-      </div>
-    </details>
-    <details>
-      <summary><strong>Repository / selbst bauen</strong><small>Für Entwickler, die den Quellcode ändern oder selbst bauen möchten.</small></summary>
-      <div class="unraid-card">
-        <p>Dieser Weg ist nur nötig, wenn du bewusst aus dem öffentlichen Repository bauen möchtest.</p>
-        <ol>
-          <li>Öffne in Unraid das <strong>Terminal</strong> und lade das Repository herunter:</li>
-        </ol>
-        <div class="code"><div class="tools"><button class="copy">Kopieren</button></div><pre tabindex="0">git clone https://github.com/unddasnoch/spielhafen.git
+function renderGuide(){
+  document.querySelectorAll('[data-os]').forEach(b=>b.setAttribute('aria-pressed',os===b.dataset.os));
+  const win=os==='windows',nas=['unraid','casaos'].includes(os),compose=os==='compose'||win;
+  const consoleName=win?'PowerShell':os==='unraid'?'Unraid → Terminal':os==='casaos'?'SSH / Terminal':'Terminal';
+  const check=nas?'docker info':compose?'docker compose version\ndocker info\ngit --version':'sudo apt update && sudo apt install -y git\ngit --version';
+  const ready=win?t('Installiere Git für Windows und Docker Desktop. Starte Docker Desktop mit Linux-Containern. Öffne PowerShell in einem neuen Arbeitsordner.','Install Git for Windows and Docker Desktop. Start Docker Desktop with Linux containers. Open PowerShell in a new working directory.'):
+    nas?t('Aktiviere Docker in den Systemeinstellungen. Öffne das Terminal mit Docker-Rechten. Halte die private IPv4-Adresse deines NAS bereit.','Enable Docker in system settings. Open a terminal with Docker privileges. Find your NAS private IPv4 address.'):
+    compose?t('Verwende Linux mit Git, Docker Engine und Compose v2. Dein Benutzer muss Docker ausführen dürfen.','Use Linux with Git, Docker Engine and Compose v2. Your user needs Docker access.'):
+    t('Öffne ein Terminal direkt auf dem Rechner oder per SSH. Installiere Git mit einem Konto mit sudo-Rechten. Das Skript kann Docker bei Bedarf nach Rückfrage installieren.','Open a terminal on the machine or via SSH. Install Git with a sudo account. The installer can install Docker if needed after confirmation.');
+  const cmd=win?`${clone}
+if ($LASTEXITCODE -ne 0) { throw "Git clone failed" }
 cd spielhafen
-docker build -t spielhafen:latest -f deploy/Dockerfile .</pre></div>
-        <ol start="2">
-          <li>Öffne danach <strong>Docker → Add Container</strong>, wähle eine User Template-Vorlage oder lege den Container wie im empfohlenen Weg an.</li>
-          <li>Setze <strong>Repository</strong> auf <code>spielhafen:latest</code>, lasse <strong>Privileged</strong> deaktiviert und klicke auf <strong>Apply</strong>.</li>
-          <li>Öffne die <strong>Logs</strong> und folge dem Einrichtungscode.</li>
-        </ol>
-      </div>
-    </details>`;
-  unraidGuides.querySelectorAll(".copy").forEach(button=>{
-    const pre=button.closest(".code").querySelector("pre");
-    button.onclick=async()=>{
-      try{await navigator.clipboard.writeText(pre.textContent);button.textContent="Kopiert ✓";}
-      catch{const range=document.createRange();range.selectNodeContents(pre);getSelection().removeAllRanges();getSelection().addRange(range);button.textContent="Markiert · manuell kopieren";}
-      setTimeout(()=>button.textContent="Kopieren",2400);
+$gidSocket = docker run --rm -v /var/run/docker.sock:/var/run/docker.sock alpine:3.22 stat -c %g /var/run/docker.sock
+if ($gidSocket -notmatch '^[0-9]+$') { throw "Docker socket unavailable" }
+$env:DOCKER_GID = $gidSocket
+"DOCKER_GID=$gidSocket" | Out-File .env -Encoding ascii -NoClobber -ErrorAction Stop
+docker compose up -d --build`:
+    compose?`${clone} &&
+cd spielhafen &&
+printf 'DOCKER_GID=%s\\n' "$(stat -c %g /var/run/docker.sock)" > .env &&
+docker compose up -d --build`:
+    `${clone} &&
+cd spielhafen &&
+bash install.sh`;
+  const secret=nas?'docker exec spielhafen-panel cat /data/SETUP-CODE.txt':'docker compose exec panel cat /data/SETUP-CODE.txt';
+  $('#guide').innerHTML=step(1,consoleName,`<p>${ready}</p>${win||compose?'<p><a href="https://docs.docker.com/get-started/get-docker/">Docker ↗</a> · <a href="https://git-scm.com/downloads">Git ↗</a></p>':''}${code(check)}<p>${t('Weiter, wenn die Versionsangaben ohne Fehler erscheinen.','Continue when version information appears without errors.')}</p>`)+
+    step(2,t('Panel installieren','Install the panel'),nas?
+    `<p>${t('Gib deine NAS-Adresse ohne Port ein. Sie bleibt im Browser. Der Befehl lädt das aktuelle Docker-Image und speichert Daten und Schlüssel getrennt.','Enter your NAS address without a port. It stays in your browser. The command pulls the latest Docker image and stores data and keys separately.')}</p><label>NAS IPv4<input id="ip" placeholder="192.168.1.50" inputmode="decimal" autocomplete="off"></label><div id="command"></div>`:
+    `<p>${compose?t('Führe den Block im selben Terminal aus. Warte, bis Docker den Panel-Container gestartet hat.','Run this block in the same terminal. Wait until Docker starts the panel container.'):t('Das Skript prüft den Rechner, baut das Panel und zeigt dir den Einrichtungslink. Es öffnet Port 3000 auf allen Netzwerkschnittstellen. Nutze dafür nur einen Rechner im geschützten Heimnetz.','The script checks your system, builds the panel and prints the setup link. It publishes port 3000 on all interfaces. Only use a machine on a protected LAN.')}</p>${code(cmd)}`)+
+    step(3,t('Einrichtungslink öffnen','Open the setup link'),`<p>${compose?t('Öffne auf diesem Rechner','On this computer open')+' <a href="http://127.0.0.1:3000">http://127.0.0.1:3000</a>.':nas?`<span id="naslink">${t('Trage zuerst deine NAS-Adresse ein.','Enter your NAS address first.')}</span>`:t('Öffne den passenden Einrichtungslink aus dem Terminal.','Open the appropriate setup link printed in the terminal.')}</p>${compose||nas?`<p>${t('Lies den Code im selben Terminal aus und trage ihn im Browser ein.','Read the code in the same terminal and enter it in your browser.')}</p>${code(secret)}`:''}<p>${t('Der Code gilt 15 Minuten. Halte Code und Link geheim.','The code is valid for 15 minutes. Keep both code and link secret.')}</p>`)+
+    step(4,t('Deinen ersten Server anlegen','Create your first server'),`<p>${t('Lege dein Administratorkonto an. Wähle für den Einstieg „Standard“, prüfe die vorgeschlagenen Einstellungen und schließe die Systemprüfung ab. Öffne dann den Katalog und wähle dein Spiel.','Create your administrator account. Start with Standard, review the suggested settings and finish the system check. Then open the catalog and choose your game.')}</p>${preview('setup',t('Ersteinrichtung','First setup'))}`);
+  if(nas){
+    const root=os==='unraid'?'/mnt/user/appdata/spielhafen':'/DATA/AppData/spielhafen';
+    $('#ip').oninput=e=>{
+      const ip=e.target.value.trim(),parts=ip.split('.');
+      const valid=parts.length===4&&parts.every(n=>/^(0|[1-9]\d{0,2})$/.test(n)&&+n<256)&&
+        (parts[0]==='10'||ip.startsWith('192.168.')||parts[0]==='172'&&+parts[1]>=16&&+parts[1]<=31);
+      $('#naslink').textContent=valid?`http://${ip}:3000`:t('Private IPv4-Adresse erforderlich.','Private IPv4 address required.');
+      $('#command').innerHTML=valid?code(`docker run -d --pull always --name spielhafen-panel --restart unless-stopped \\
+  --user 0:0 --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --cap-add FOWNER \\
+  --security-opt no-new-privileges:true -p ${ip}:3000:3000 \\
+  -e PANEL_PUBLIC_HOST=${ip}:3000 -e PANEL_PUBLIC_PORT=3000 -e PANEL_PUBLIC_BIND=${ip} \\
+  -v ${root}/data:/data -v ${root}/keys:/keys \\
+  -v /var/run/docker.sock:/var/run/docker.sock \\
+  ghcr.io/unddasnoch/spielhafen:latest node nas.mjs`):`<p>${$('#naslink').textContent}</p>`;
     };
-  });
-}
-function render(){
-  const platform=platforms.find(b=>b.dataset.os===os);
-  platforms.forEach(b=>b.setAttribute("aria-pressed",b===platform));
-  const nas=["casaos","unraid"].includes(os);
-  const selected=routes.find(b=>b.dataset.route===route);
-  routes.forEach(b=>b.setAttribute("aria-pressed",b===selected));
-  if(os==="unraid"){
-    routeBox.hidden=true;
-    hostField.hidden=true;
-    $(".guide").hidden=true;
-    unraidGuides.hidden=false;
-    $("#method").textContent="Unraid · Installation";
-    renderUnraid();
-    return;
   }
-  routeBox.hidden=false;
-  hostField.hidden=false;
-  $(".guide").hidden=false;
-  unraidGuides.hidden=true;
-  $("#method").textContent=platform.textContent+" · "+selected.querySelector("strong").textContent;
-  $("#direct").href=anchor();
-  $("#requirement").innerHTML=route==="image"||route==="compose"&&nas?
-    `Das <a href="${release}/spielhafen-linux-amd64.tar.gz">fertige Image v${nasVersion}</a> ist öffentlich. Der erste Befehl lädt es direkt auf den Server. Kein GitHub-Konto nötig.`:
-    'Das <a href="https://github.com/unddasnoch/spielhafen">GitHub-Repository</a> ist öffentlich. '+(route==="repo"?"Das Tag <code>spielhafen:latest</code> wird lokal gebaut.":"Docker Engine und das Compose-Plugin müssen installiert sein.");
-  const ip=field.value.trim(),parts=ip.split(".");
-  const valid=parts.length===4&&parts.every(n=>/^(0|[1-9]\d{0,2})$/.test(n)&&+n<256)&&
-    (parts[0]==="10"||ip.startsWith("192.168.")||parts[0]==="172"&&+parts[1]>=16&&+parts[1]<=31);
-  field.setAttribute("aria-invalid",!valid);
-  $("#hint").textContent=valid?defaultHint:"Gib eine private IPv4-Adresse ein, z. B. 192.168.1.50.";
-  steps.replaceChildren();
-  if(!valid)return;
-  const host=ip+":3000";
-  if(route==="image"){
-    step("1. Image laden",os==="unraid"?"Öffne oben rechts in Unraid das Terminal (>_). Kopiere den Befehl hinein und drücke Enter. Warte auf „Loaded image: spielhafen:latest“.":"Öffne das Terminal auf dem Server und führe diesen Befehl aus.");
-    snippet(loadImage);
-    if(os==="unraid"){
-      step("2. Unraid-Vorlage hinzufügen","Führe diesen zweiten Befehl im selben Terminal aus. Er speichert die Vorlage für eine Neuinstallation. Bestehende Vorlagen werden nicht überschrieben.");
-      snippet(`tpl=/boot/config/plugins/dockerMan/templates-user/my-Spielhafen.xml\ntest ! -e "$tpl" && curl -fsSL ${release}/spielhafen.xml -o "$tpl"`);
-      const guide=document.createElement("div");
-      guide.className="walkthrough";
-      guide.innerHTML=`<ol><li>Öffne <strong>Docker → Add Container</strong> und wähle oben unter <strong>Template</strong> die Vorlage <strong>Spielhafen</strong>.</li><li>Im Feld <strong>Repository</strong> steht <code>spielhafen:latest</code>. Das ist das lokale Image aus Schritt 1. Lass <strong>Privileged</strong> ausgeschaltet.</li><li>Trage bei <strong>NAS-IP mit Port</strong> den Wert <code>${host}</code> ein. Prüfe, dass Port 3000 frei ist, und klicke auf <strong>Apply</strong>.</li><li>Klicke auf das Spielhafen-Symbol und öffne <strong>Logs</strong>. Dort findest du deinen Einrichtungscode.</li></ol><details><summary>Unraid versucht einen Registry-Download?</summary><p>Ein öffentlicher Registry-Pull ist noch nicht verfügbar. Wenn kein Container angelegt wurde, starte das geladene Image alternativ im Terminal:</p></details>`;
-      steps.append(guide);
-      snippet(runCommand("spielhafen:latest",host));
-      guide.querySelector("details").append(steps.lastElementChild);
-    }else{
-      step("2. Container starten","Führe diesen Befehl für eine Neuinstallation aus. Er startet das Panel und zeigt das Protokoll mit dem Einrichtungscode.");
-      snippet(runCommand("spielhafen:latest",host));
-    }
-  }else if(route==="compose"&&nas){
-    const casa=os==="casaos", file=`compose.${os}.yml`;
-    step("1. Docker-Image laden","Öffne das Terminal auf dem NAS und führe diesen Befehl aus.");
-    snippet(loadImage);
-    const alternative=document.createElement("details");
-    alternative.innerHTML="<summary>Kein Paket? Image aus dem Repository bauen</summary>";
-    steps.append(alternative);
-    snippet(`git clone --branch v${nasVersion} https://github.com/unddasnoch/spielhafen.git\ncd spielhafen\ndocker build --target registry -t spielhafen:${nasVersion} -f deploy/Dockerfile .`);
-    alternative.append(steps.lastElementChild);
-    step(`2. Wo füge ich die Datei in ${platform.textContent} ein?`,"Klicke hier auf „Kopieren“. Damit hast du den ganzen Inhalt der Compose-Datei in der Zwischenablage.");
-    snippet(compose[os].replaceAll("192.168.1.50:3000",host),file);
-    const yaml=steps.lastElementChild;
-    const fold=document.createElement("details");
-    fold.innerHTML="<summary>Inhalt der Compose-Datei anzeigen</summary>";
-    fold.append(yaml.querySelector("pre"));
-    yaml.append(fold);
-    importGuide(casa);
-    const fallback=document.createElement("details");
-    fallback.innerHTML="<summary>Der Import funktioniert nicht?</summary><p>Wenn die Oberfläche das lokale Image herunterladen will, klicke oben auf „YAML herunterladen“. Lege die Datei auf dem NAS ab und führe im selben Ordner diesen Befehl aus. Dafür brauchst du Docker Compose.</p>";
-    steps.append(fallback);
-    snippet(`docker compose -f ${file} up -d --pull never`);
-    fallback.append(steps.lastElementChild);
-  }else{
-    const manual=route==="compose";
-    step("1. Projekt herunterladen",manual?"Du brauchst Git, Docker Engine mit Compose und Zugriff auf den Docker-Socket.":"Öffne ein Terminal auf dem Server und lade das Projekt mit Git herunter.");
-    snippet((nas||manual?"":"sudo apt update\nsudo apt install -y git\n")+clone);
-    if(manual){
-      step("2. Panel bauen und starten","Diese Befehle gelten für eine Neuinstallation. Wenn bereits eine .env existiert, passe sie an, statt sie zu ersetzen.");
-      snippet(`(set -C; printf 'DOCKER_GID=%s\\nPANEL_BIND=0.0.0.0\\nPANEL_PUBLIC_HOST=${host}\\n' "$(stat -c '%g' /var/run/docker.sock)" > .env) && docker compose up -d --build\ndocker compose logs panel`);
-    }else{
-      step("2. Aktuelles Image bauen und starten","Docker muss bereits laufen. Mit diesem Befehl baust du spielhafen:latest aus dem heruntergeladenen Stand. Das Tag aktualisiert sich nicht automatisch.");
-      snippet(`docker build -t spielhafen:latest -f deploy/Dockerfile . && \\\n${runCommand("spielhafen:latest",host)}`);
-      const alternative=document.createElement("details");
-      alternative.open=!nas;
-      alternative.innerHTML="<summary>Stattdessen mit dem Installationsskript starten</summary><p>Verwende diesen Befehl anstelle des manuellen Builds. Das Skript prüft die Voraussetzungen, bietet auf Debian und Ubuntu bei Bedarf Docker an und gibt einen Einrichtungslink aus. Auf Unraid erstellt es eine Vorlage ohne Compose-Plugin.</p>";
-      steps.append(alternative);
-      snippet(`bash install.sh --public-host ${host}`);
-      alternative.append(steps.lastElementChild);
-    }
+}
+main.onclick=async e=>{
+  const b=e.target;
+  if(b.dataset.os){os=b.dataset.os;history.replaceState(null,'','#install-'+os);renderGuide()}
+  if(b.matches('.copy')){
+    const pre=b.previousElementSibling;
+    try{await navigator.clipboard.writeText(pre.textContent);b.textContent=t('Kopiert ✓','Copied ✓')}
+    catch{getSelection().selectAllChildren(pre);b.textContent=t('Markiert · manuell kopieren','Selected · copy manually')}
+    setTimeout(()=>b.textContent=t('Kopieren','Copy'),2000);
   }
-  step("3. Konto einrichten",`Öffne http://${host} im Heimnetz. Den Einrichtungscode findest du im Containerprotokoll oder in /data/SETUP-CODE.txt. ${route!=="compose"?"Bei „docker logs --follow“ beendet Strg+C nur die Logansicht. ":""}Lege dein erstes Administratorkonto an und folge dem Assistenten.`);
-}
-function restore(){
-  const [,system,mode]=location.hash.split("-");
-  os=platforms.find(b=>b.dataset.os===system)?.dataset.os||"debian";
-  route=system==="compose"?"compose":routes.find(b=>b.dataset.route===mode)?.dataset.route||defaultRoute();
-  render();
-  if(location.hash.startsWith("#install-"))$("#install").scrollIntoView();
-}
-platforms.forEach(b=>b.onclick=()=>{
-  const useDefault=route===defaultRoute();
-  os=b.dataset.os;
-  if(useDefault)route=defaultRoute();
-  history.replaceState(null,"",anchor());
-  render();
-});
-routes.forEach(b=>b.onclick=()=>{
-  route=b.dataset.route;
-  history.replaceState(null,"",anchor());
-  render();
-});
-field.oninput=render;
-window.addEventListener("hashchange",()=>{if(location.hash.startsWith("#install-"))restore()});
-restore();
+};
+renderGuide();

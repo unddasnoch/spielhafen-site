@@ -1,0 +1,120 @@
+const $=s=>document.querySelector(s);
+const page=location.pathname.split('/').pop().split('.')[0]||'index';
+const en=localStorage.lang==='en', t=(de,eng)=>en?eng:de;
+const repo='https://github.com/unddasnoch/spielhafen';
+const pages={index:t('Start','Home'),games:t('Spiele','Games'),features:t('Funktionen','Features'),install:t('Installation','Installation'),faq:'FAQ'};
+const link=(id,text=pages[id],cls='')=>`<a class="${cls}" href="${id}.html" ${id===page?'aria-current="page"':''}>${text}</a>`;
+const logo=link('index','<img width="37" height="37" src="mark.svg" alt="">Spielhafen','logo');
+const install=link('install',t('Jetzt installieren','Install now')+' <span>↗</span>','btn');
+document.documentElement.lang=en?'en':'de';
+document.title=`Spielhafen · ${page==='index'?t('Deine Gameserver auf eigener Hardware','Game servers on your own hardware'):pages[page]}`;
+if(page==='index'&&location.hash.startsWith('#install'))location.replace('install.html'+location.hash);
+const motion=t('Bewegung reduzieren','Reduce motion');
+$('header').innerHTML=`<div class="wrap bar">${logo}<nav>${Object.keys(pages).map(id=>link(id)).join('')}</nav>
+<div class="tools"><button id="motion" title="${motion}" aria-label="${motion}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8h9a3 3 0 1 0-3-3M4 12h15a3 3 0 1 0-3-3M2 16h10a3 3 0 1 1-3 3"/></svg></button><button id="lang" aria-label="${t('Switch to English','Auf Deutsch wechseln')}">${t('EN','DE')}</button>${install}<button id="menu" aria-label="${t('Menü','Menu')}" aria-expanded="false">☰</button></div></div>`;
+$('#lang').onclick=()=>{localStorage.lang=t('en','de');location.reload()};
+$('#menu').onclick=e=>e.currentTarget.setAttribute('aria-expanded',$('header').classList.toggle('open'));
+function reduce(){
+  const off=localStorage.motion==='off'||(!localStorage.motion&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  document.body.classList.toggle('still',off);
+  $('#motion').setAttribute('aria-pressed',off);
+}
+reduce();
+$('#motion').onclick=()=>{localStorage.motion=document.body.classList.contains('still')?'on':'off';reduce()};
+$('footer').innerHTML=`<div class="wrap bar">${logo}<a href="${repo}">GitHub ↗</a><a href="${repo}/releases">Releases ↗</a>${link('faq')}<a href="#top">↑ ${t('Nach oben','Top')}</a></div>`;
+document.body.id='top';
+const main=$('main');
+const intro=(tag,title,sub)=>`<div class="intro"><small>${tag}</small><h1>${title}</h1><p>${sub}</p></div>`;
+const preview=(id,label)=>`<button class="shot ${id}" data-img="${id}" aria-label="${label}"><img src="${id}.jpg" width="1340" height="890" alt="${label}"></button>`;
+const servers=preview('servers',t('Meine Server · Beispielansicht','My servers · sample data'));
+const catalog=preview('catalog',t('Spielekatalog','Game catalog'));
+const modal=document.createElement('dialog');
+document.body.append(modal);
+function show(content){
+  modal.innerHTML=`<form method="dialog"><button aria-label="${t('Schließen','Close')}">×</button></form>${content}`;
+  modal.showModal();
+}
+modal.onclick=e=>{if(e.target===modal)modal.close()};
+document.addEventListener('click',e=>{
+  const shot=e.target.closest('[data-img]');
+  if(shot)show(`<figure>${shot.innerHTML}<figcaption>${shot.ariaLabel}</figcaption></figure>`);
+  const card=e.target.closest('[data-game]');
+  if(card)details(games.find(g=>g.id===card.dataset.game));
+});
+const categories=[t('Alle','All'),'Survival','Shooter','Sandbox',t('Aufbau','Building')];
+const category=id=>/^(cod|cs|tf2|arma|venice|fivem|openmp)/.test(id)?2:
+  ['minecraft','bedrock','terraria','garrys-mod','hytale','core-keeper'].includes(id)?3:
+  ['factorio','satisfactory','space-engineers'].includes(id)?4:1;
+const variants={
+  minecraft:['Vanilla','Paper','Purpur','Fabric','Forge','NeoForge','Quilt'],
+  terraria:['Vanilla','tModLoader','TShock'],bedrock:['Release','Preview'],factorio:['Stable','Experimental'],fivem:['Legacy','Enhanced'],openmp:['open.mp']
+};
+const card=g=>`<button class="card" data-game="${g.id}"><img loading="lazy" src="games/${g.image}" alt=""><span>${g.name}<b>↗</b></span><em>${categories[category(g.id)]}${g.experimental?' · Experimental':''}</em></button>`;
+const tokens={gslt:'Steam GSLT',klei:'Klei Cluster Token','cfx-registration':'Cfx.re Key','ea-token':'EA Token','server-key':'VU Server Key',session:'Hytale Session Token',identity:'Hytale Identity Token'};
+function details(g){
+  const icons={Paper:'paper.png',Fabric:'fabric.png',Forge:'forge.jpeg',NeoForge:'neoforge.png',Quilt:'quilt.png',Purpur:'purpur.png',TShock:'terraria-tshock.png',tModLoader:'terraria-tmodloader.jpeg'};
+  if(g.id==='minecraft')icons.Vanilla='vanilla.png';
+  icons['open.mp']='openmp.png';
+  const extra=['arma-3','dayz','space-engineers','venice-unleashed','hytale'].includes(g.id);
+  show(`<article><img src="games/${g.image}" alt=""><div><small>${categories[category(g.id)]} ${g.experimental?' · Experimental':''}</small><h2>${g.name}</h2>
+    <div class="tags">${(variants[g.id]||[]).map(v=>`<span>${icons[v]?`<img src="games/${icons[v]}" alt="">`:''}${v}</span>`).join('')}</div>
+    <p>${t('RAM-Vorgabe','Default RAM')}: ${g.ram} GiB${g.disk?` · ${t('Speicherplatz','Disk')}: ${g.disk} GiB`:''}</p>
+    <p>${t('Richtwerte aus dem Panel. Plane Platz für Welten und Backups ein. Beachte die Lizenzhinweise bei der Einrichtung.','Panel estimates. Allow extra space for worlds and backups. Review the license terms during setup.')}</p>
+    ${g.id==='dune-awakening'?'<p>Linux x86-64 · AVX2 · SSD · Funcom Self-Hosting Token</p>':''}
+    ${extra?`<p>${t('Bereite die benötigten Spieldateien gemäß Panel-Anleitung vor.','Prepare the game files as instructed in the panel.')}</p>`:''}
+    ${g.terms.some(k=>tokens[k])?`<p>${t('Benötigt','Required')}: ${g.terms.map(k=>tokens[k]).filter(Boolean).join(', ')}</p>`:''}
+    ${install}</div></article>`);
+}
+const cta=`<section class="cta"><h2>${t('Bereit für die erste Welt?','Ready for your first world?')}</h2>${install}</section>`;
+if(page==='index'){
+  main.innerHTML=`<section class="hero"><div class="sky"></div><div class="heroText">
+  <a class="release" href="${repo}/releases/latest"><i></i><strong>v1.24.0</strong> · ${t('Release ansehen','View release')} ↗</a>
+  <h1>${t('Deine Gameserver.','Your game servers.')}<br><u>${t('Dein Heimathafen.','Your home port.')}</u></h1>
+  <p>${t('Starte Minecraft, Valheim und mehr auf deiner eigenen Hardware. Verwalte eure Welten, Mods und Backups in einem Panel.','Run Minecraft, Valheim and more on your own hardware. Manage worlds, mods and backups in one panel.')}</p>
+  <div class="actions">${install}${link('games',t('Spiele entdecken','Explore games')+' →','btn alt')}</div></div>
+  <div class="stage">${servers}${catalog}</div></section>
+  <section class="wrap block" id="spiele"><small>${t('Im Katalog','In the catalog')}</small>
+  <div class="line"><h2>${t('Was spielt ihr heute?','What are you playing today?')}</h2>${link('games',t('Alle Spiele','All games')+' →')}</div>
+  <div class="grid">${['minecraft','palworld','valheim','cs2','terraria','rust','factorio','satisfactory'].map(id=>card(games.find(g=>g.id===id))).join('')}</div></section>
+  <section class="wrap block" id="panel"><small>${t('So geht’s','How it works')}</small><h2>${t('Vom Rechner zur Spielwelt','From computer to game world')}</h2>
+  <div class="three">${[[t('Panel installieren','Install the panel'),t('Wähle dein System und folge der Anleitung für Docker.','Choose your system and follow the Docker guide.')],[t('Spiel wählen','Pick a game'),t('Lege Servername, Spielerzahl und passende Regeln fest.','Pick a server name, player limit and rules.')],[t('Freunde einladen','Invite friends'),t('Starte den Server und teile die Spieladresse mit deiner Gruppe.','Start the server and share its game address with your group.')]].map(([h,p],i)=>`<div><small>0${i+1}</small><h3>${h}</h3><p>${p}</p></div>`).join('')}</div>${link('features',t('Das Panel ansehen','See the panel')+' →')}</section>${cta}`;
+  fetch('https://api.github.com/repos/unddasnoch/spielhafen/releases/latest').then(r=>r.json()).then(d=>{if(/^v\d+\.\d+\.\d+$/.test(d.tag_name))$('.release strong').textContent=d.tag_name}).catch(()=>{});
+}
+if(page==='games'){
+  main.className='wrap';
+  main.innerHTML=intro('Spielhafen / '+pages.games,t('Finde dein Spiel.','Find your game.'),t('Tippe einfach los. Wähle eine Karte für Varianten, Speicherbedarf und Zugänge.','Just start typing. Select a card for variants, storage and credentials.'))+
+  `<input type="search" aria-label="${pages.games}" placeholder="${t('Spiele suchen','Search games')} …"><div class="filters">${categories.map((c,i)=>`<button aria-pressed="${!i}">${c}</button>`).join('')}</div><p role="status"></p><section class="grid"></section>${cta}`;
+  let filter=0;
+  const search=$('input');
+  function render(){
+    const list=games.filter(g=>(!filter||category(g.id)===filter)&&[g.name,g.id,...variants[g.id]||[]].join(' ').toLowerCase().includes(search.value.trim().toLowerCase())).sort((a,b)=>a.name.localeCompare(b.name));
+    $('.grid').innerHTML=list.map(card).join('');
+    $('[role=status]').textContent=list.length?`${list.length} ${t('Einträge','entries')}`:t('Keine Treffer. Versuche einen anderen Namen oder Filter.','No matches. Try a different name or filter.');
+  }
+  document.querySelectorAll('.filters button').forEach((b,i)=>b.onclick=()=>{
+    $('.filters [aria-pressed=true]').setAttribute('aria-pressed','false');
+    b.setAttribute('aria-pressed','true');filter=i;render();
+  });
+  search.oninput=render;render();
+  document.addEventListener('keydown',e=>{
+    if(modal.open||e.target===search||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.key.length!==1||!e.key.trim())return;
+    e.preventDefault();search.focus();search.value+=e.key;render();
+  });
+}
+if(page==='features'){
+  main.className='wrap';
+  main.innerHTML=intro('Spielhafen / '+pages.features,t('Eure Welten im Blick.','Your worlds at a glance.'),t('Klicke auf eine Vorschau, um das Panel mit Beispieldaten zu vergrößern.','Click a preview to enlarge the panel with sample data.'))+
+  [[servers,t('Meine Server','My servers'),t('Sieh, wer online ist und wie viel Arbeitsspeicher jeder Server nutzt. Öffne Logs, starte einen Server neu oder sichere eine Welt vor dem Update.','Check player counts and memory use. Read logs, restart a server or back up a world before updating.')],[catalog,t('Spiele und Baupläne','Games and blueprints'),t('Wähle ein Spiel, passe die Regeln an und speichere deine Einstellungen als Entwurf. Passwörter gibst du beim Fortsetzen neu ein.','Pick a game, tune the rules and save your settings as a draft. Re-enter passwords when you resume.')],[preview('setup',t('Ersteinrichtung','First setup')),t('Zugriff und Netzwerk','Access and networking'),t('Beginne lokal. Später kannst du VPN oder Tunnel einrichten und Teammitgliedern einzelne Server zuweisen. Schütze dein Konto mit einem zweiten Faktor.','Start locally. Add a VPN or tunnel later, grant access per server and protect your account with a second factor.')]].map(([pic,h,p])=>`<section class="feature">${pic}<div><h2>${h}</h2><p>${p}</p></div></section>`).join('')+cta;
+}
+if(page==='faq'){
+  main.className='wrap narrow';
+  const faq=[
+    [t('Was kostet Spielhafen?','How much does Spielhafen cost?'),t('Das Panel kannst du kostenlos selbst betreiben. Hardware, Strom, Spiele und optionale externe Dienste können Kosten verursachen.','The panel is free to self-host. Hardware, power, games and optional third-party services may cost money.')],
+    [t('Wo finde ich den Einrichtungscode?','Where is the setup code?'),t('Im Terminal des Installationsskripts oder im Panel-Container unter /data/SETUP-CODE.txt. Der Code gilt 15 Minuten. Starte bei einer noch leeren Installation den Panel-Container neu, um einen neuen Code zu erhalten. Teile ihn nicht.','In the installer terminal or /data/SETUP-CODE.txt inside the panel container. It expires after 15 minutes. Restart the unconfigured panel container for a new code. Keep it private.')],
+    [t('Wie können Freunde beitreten?','How can friends join?'),t('Öffne die Serverdetails und prüfe Spieladresse und Port. Für Freunde außerhalb des Heimnetzes kannst du unter System → Netzwerk ein VPN oder einen passenden Tunnel wählen. Teile nur die Spieladresse, niemals den Panelzugang.','Check the game address and port in server details. For friends outside your LAN, choose a VPN or compatible tunnel in System → Network. Share only the game address, never panel access.')],
+    [t('Wie sichere ich eine Installation?','How do I back up an installation?'),t('Sichere die Welten über „Meine Server“. Bewahre vor einem Umzug auch die Panel-Daten, Schlüssel und Spielvolumes auf. Stoppe vor dem Kopieren die Dienste und teste die Wiederherstellung getrennt.','Back up worlds under My servers. Before moving, also preserve panel data, keys and game volumes. Stop services before copying and test recovery separately.')],
+    [t('Welche Systeme sind geprüft?','Which systems have been tested?'),t('Die Tests umfassen Docker Desktop mit Linux-Containern. Die vollständige Prüfung auf physischer NAS-Hardware und echte Spielbeitritte für alle Titel stehen noch aus. Experimentelle Einträge erfordern unter Umständen zusätzliche Schritte.','Testing includes Docker Desktop with Linux containers. Physical NAS testing and client joins for every title remain outstanding. Experimental entries may require additional steps.')],
+    [t('Kann ich eigene Apps betreiben?','Can I host my own apps?'),t('Im Katalog unter Software kannst du GitHub-Projekte für Node.js, Python, .NET, Java oder Ruby on Rails einbinden. Verwende nur vertrauenswürdigen Code.','Use Software in the catalog to add GitHub projects for Node.js, Python, .NET, Java or Ruby on Rails. Only use trusted code.')]
+  ];
+  main.innerHTML=intro('FAQ',t('Häufige Fragen','Frequently asked questions'),t('Kurze Antworten für den ersten Start.','Quick answers for getting started.'))+faq.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')+cta;
+}
