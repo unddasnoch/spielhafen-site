@@ -163,3 +163,71 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 Consolas,monospac
   .filters button{font-size:14px;padding:9px 12px}
   details,.step,.notice{padding:16px}
 }
+
+/* 2.0 product showcase */
+.showcase{--base:#050a14;background:var(--base)}
+.showcase header{background:#060c17;border-color:#ffffff12}
+.showcase .bar{width:min(1280px,92%)}
+.showcase .hero{padding:54px 0 0;background:radial-gradient(ellipse 52% 32% at 50% 35%,#10325588,transparent),radial-gradient(ellipse 38% 30% at 0 34%,#02685b99,transparent),radial-gradient(ellipse 41% 30% at 100% 34%,#412f9499,transparent),linear-gradient(#060c17,#08142a 44%,var(--base) 82%)}
+.showcase .hero:after{display:none}
+.showcase .hero:before{bottom:42%}
+.wave{position:absolute;inset:95px 0 auto;width:100%;height:650px;pointer-events:none;mask-image:linear-gradient(90deg,black,transparent 39% 61%,black)}
+.wave g{transform-origin:center;animation:swell 12s ease-in-out infinite alternate}
+.wave g+g{animation-delay:-8s;opacity:.55}
+@keyframes swell{from{transform:translateY(-28px) scaleY(.9)}to{transform:translateY(38px) scaleY(1.13)}}
+.showcase .hero h1{font-size:clamp(54px,6.6vw,104px);line-height:1.01;letter-spacing:-.072em;margin:22px 0}
+.showcase .hero p{max-width:570px;font-size:clamp(16px,1.35vw,20px)}
+.showcase .release{background:#0d1d2c;border-color:#68cfc64d;font-weight:600;gap:10px}
+.showcase .btn{border-radius:100px;padding:13px 24px}
+.showcase .bar .btn{padding:9px 18px}
+.showcase .actions{margin:26px auto 42px}
+.showcase .stage{margin:0;width:min(1080px,88%);height:auto;perspective:none;scroll-margin:24px}
+.showcase .stage:after{display:none}
+.switcher{display:inline-flex;padding:5px;border:1px solid #ffffff24;background:#081021cf;border-radius:32px;margin-bottom:20px;backdrop-filter:blur(15px)}
+.switcher button{padding:9px 21px;color:#b5c8de;font-size:14px;border-radius:28px}
+.switcher button[aria-pressed=true]{background:#243a50;color:white;box-shadow:inset 0 1px #ffffff30}
+.glass{isolation:isolate;position:relative;padding:10px;border-radius:25px;background:linear-gradient(120deg,#7efbe059,#a4ceff21 42%,#9e94ff55);border:1px solid #c7edff61;box-shadow:0 -16px 98px #3ba5ff26,0 40px 90px #0007}
+.glass:before{content:"";position:absolute;inset:-1px 5% auto;height:2px;background:linear-gradient(90deg,transparent,#91fff2,white,#89acff,transparent);filter:drop-shadow(0 0 9px #56eaff)}
+.showcase .glass .shot{position:relative;inset:auto;width:100%;animation:rise .45s ease-out;transform:none;scale:1;box-shadow:none;border:1px solid #ffffff2b}
+.showcase .glass .shot[hidden]{display:none}
+.glass .shot:after{content:"⤢";position:absolute;bottom:14px;right:14px;background:#102338db;border:1px solid #ffffff38;width:38px;line-height:38px;border-radius:50%;font-size:23px}
+.showcase .hero .note{font-size:13px;color:#9badc4;margin:22px auto 0}
+.showcase .block{padding:90px 0 30px}
+.showcase h2{font-size:clamp(34px,4.5vw,68px);letter-spacing:-.064em}
+.spotlight{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;border:1px solid #ffffff25;background:#0b1525;min-height:clamp(320px,32vw,445px);display:flex;align-items:center;padding:5%}
+.spotlight img,.spotlight:after{position:absolute;inset:0 0 0 auto;width:82%;height:100%;object-fit:cover;z-index:-2}
+.spotlight img{animation:focus-in .65s ease-out}
+@keyframes focus-in{from{opacity:.4;transform:scale(1.06)}}
+.spotlight:after{content:"";width:100%;background:linear-gradient(90deg,#08101f 18%,#08101fc9 35%,transparent 75%),linear-gradient(transparent 62%,#020817bb);z-index:-1}
+.spotlight h3{font-size:clamp(35px,5vw,78px);max-width:12ch;letter-spacing:-.06em;margin:14px 0 30px}
+.reel{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin-top:16px}
+.reel button{border:2px solid transparent;border-radius:12px;padding:3px;opacity:.68}
+.reel img{border-radius:7px;aspect-ratio:2;object-fit:cover}
+.reel button:hover,.reel button[aria-pressed=true]{opacity:1;transform:translateY(-3px)}
+.reel button[aria-pressed=true]{border-color:var(--mint)}
+.showcase .three>div{background:linear-gradient(145deg,#102439,#0a1221);border-radius:22px}
+.showcase .three small{font-size:24px;letter-spacing:-.04em}
+@media(max-width:760px){
+ dialog figure{overflow:auto}
+ dialog figure img{min-width:860px}
+ dialog form{z-index:1}
+}
+@media(max-width:760px){
+ .showcase .hero{padding-top:38px}
+ .showcase .hero h1{font-size:9.75vw}
+ .showcase .hero p{max-width:90%}
+ .showcase .btn{padding:11px 14px;font-size:13px}
+ .showcase .actions{margin:22px auto 30px}
+ .showcase .stage{width:94%}
+ .switcher button{padding:8px 11px;font-size:12px}
+ .glass{padding:4px;border-radius:13px}
+ .glass .shot{border-radius:9px}
+ .glass .shot:after{right:6px;bottom:6px;font-size:16px;width:26px;line-height:26px}
+ .wave{height:350px;top:170px}
+ .showcase .block{padding-top:54px}
+ .spotlight{align-items:flex-end;margin-top:20px}
+ .spotlight img{width:100%;height:68%}
+ .spotlight:after{background:linear-gradient(transparent 15%,#08101f 69%)}
+ .spotlight h3{margin:8px 0 16px}
+ .reel{grid-template-columns:repeat(4,1fr);gap:4px}
+}

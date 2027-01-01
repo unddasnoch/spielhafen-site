@@ -25,7 +25,7 @@ $('footer').innerHTML=`<div class="wrap bar">${logo}<a href="${repo}">GitHub ↗
 document.body.id='top';
 const main=$('main');
 const intro=(tag,title,sub)=>`<div class="intro"><small>${tag}</small><h1>${title}</h1><p>${sub}</p></div>`;
-const preview=(id,label)=>`<button class="shot ${id}" data-img="${id}" aria-label="${label}"><img src="${id}.jpg" width="1340" height="890" alt="${label}"></button>`;
+const preview=(id,label)=>`<button class="shot ${id}" data-img="${id}" aria-label="${label}"><img src="${page==='features'?`v2-${id}${en?'-en':''}`:id}.jpg" width="1440" height="960" alt="${label}"></button>`;
 const servers=preview('servers',t('Meine Server · Beispielansicht','My servers · sample data'));
 const catalog=preview('catalog',t('Spielekatalog','Game catalog'));
 const modal=document.createElement('dialog');
@@ -67,18 +67,38 @@ function details(g){
 }
 const cta=`<section class="cta"><h2>${t('Bereit für die erste Welt?','Ready for your first world?')}</h2>${install}</section>`;
 if(page==='index'){
-  main.innerHTML=`<section class="hero"><div class="sky"></div><div class="heroText">
-  <a class="release" href="${repo}/releases/latest"><i></i><strong>v1.25.0</strong> · ${t('Release ansehen','View release')} ↗</a>
+  document.body.classList.add('showcase');
+  const screens=[['servers',t('Meine Server','My servers')],['catalog',t('Katalog','Catalog')],['setup',t('Einrichtung','Setup')]];
+  const wave=`<svg class="wave" viewBox="0 0 1600 640" preserveAspectRatio="none" aria-hidden="true">
+  <defs><linearGradient id="tint"><stop stop-color="#4ef4cc"/><stop offset=".38" stop-color="#40cfff"/><stop offset=".67" stop-color="#508aff"/><stop offset="1" stop-color="#ae7cff"/></linearGradient></defs>
+  ${[0,1].map(k=>`<g stroke="url(#tint)" fill="none">${Array.from({length:34},(_,i)=>`<path opacity="${.1+i*.012}" d="M-30 ${95+i*7+k*95} C285 ${580-i*11} 370 ${310+i*9} 800 520 S1310 ${40+i*12} 1630 ${258-i*5+k*120}"/>`).join('')}</g>`).join('')}</svg>`;
+  const picks=['minecraft','valheim','palworld','cs2','terraria','rust','factorio','satisfactory'].map(id=>games.find(g=>g.id===id));
+  main.innerHTML=`<section class="hero">${wave}<div class="sky"></div><div class="heroText">
+  <a class="release" href="#demo"><i></i>Spielhafen 2.0 <span>·</span> ${t('Vorschau','Preview')} ↓</a>
   <h1>${t('Deine Gameserver.','Your game servers.')}<br><u>${t('Dein Heimathafen.','Your home port.')}</u></h1>
-  <p>${t('Starte Minecraft, Valheim und mehr auf deiner eigenen Hardware. Verwalte eure Welten, Mods und Backups in einem Panel.','Run Minecraft, Valheim and more on your own hardware. Manage worlds, mods and backups in one panel.')}</p>
-  <div class="actions">${install}${link('games',t('Spiele entdecken','Explore games')+' →','btn alt')}</div></div>
-  <div class="stage">${servers}${catalog}</div></section>
-  <section class="wrap block" id="spiele"><small>${t('Im Katalog','In the catalog')}</small>
+  <p>${t('Hoste eure Welten auf deiner Hardware. Verwalte Spielserver, Mods und Backups direkt im Browser.','Host your worlds on your hardware. Manage game servers, mods and backups right in your browser.')}</p>
+  <div class="actions">${link('install',t('1.25 installieren','Install 1.25')+' <span>↗</span>','btn')}<a class="btn alt" href="#spiele">${t('Spiele entdecken','Explore games')} ↓</a></div></div>
+  <div class="stage" id="demo"><div class="switcher">${screens.map(([,label],i)=>`<button aria-pressed="${!i}">${label}</button>`).join('')}</div>
+  <div class="glass">${screens.map(([id,label],i)=>`<button class="shot" data-img="${id}" aria-label="${label} · ${t('Vergrößern','Enlarge')}" ${i?'hidden':''}><img src="v2-${id}${en?'-en':''}.jpg" width="1440" height="960" alt="${label}" fetchpriority="${i?'low':'high'}"></button>`).join('')}</div>
+  <p class="note">Spielhafen 2.0 · ${t('In Entwicklung · Beispieldaten','In development · Sample data')}</p></div></section>
+  <section class="wrap block" id="spiele"><small>${t('Spielekatalog','Game catalog')} / ${games.length}</small>
   <div class="line"><h2>${t('Was spielt ihr heute?','What are you playing today?')}</h2>${link('games',t('Alle Spiele','All games')+' →')}</div>
-  <div class="grid">${['minecraft','palworld','valheim','cs2','terraria','rust','factorio','satisfactory'].map(id=>card(games.find(g=>g.id===id))).join('')}</div></section>
+  <div class="spotlight"></div><div class="reel">${picks.map(g=>`<button aria-label="${g.name}"><img loading="lazy" src="games/${g.image}" alt=""></button>`).join('')}</div></section>
   <section class="wrap block" id="panel"><small>${t('So geht’s','How it works')}</small><h2>${t('Vom Rechner zur Spielwelt','From computer to game world')}</h2>
   <div class="three">${[[t('Panel installieren','Install the panel'),t('Wähle dein System und folge der Anleitung für Docker.','Choose your system and follow the Docker guide.')],[t('Spiel wählen','Pick a game'),t('Lege Servername, Spielerzahl und passende Regeln fest.','Pick a server name, player limit and rules.')],[t('Freunde einladen','Invite friends'),t('Starte den Server und teile die Spieladresse mit deiner Gruppe.','Start the server and share its game address with your group.')]].map(([h,p],i)=>`<div><small>0${i+1}</small><h3>${h}</h3><p>${p}</p></div>`).join('')}</div>${link('features',t('Das Panel ansehen','See the panel')+' →')}</section>${cta}`;
   const stage=$('.stage');
+  const tabs=[...stage.querySelectorAll('.switcher button')];
+  tabs.forEach((tab,i)=>tab.onclick=()=>{
+    tabs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+    stage.querySelectorAll('.shot').forEach((shot,j)=>shot.hidden=i!==j);
+  });
+  const thumbs=[...document.querySelectorAll('.reel button')];
+  thumbs.forEach((thumb,i)=>thumb.onclick=()=>{
+    const g=picks[i];
+    thumbs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+    $('.spotlight').innerHTML=`<img src="games/${g.image}" alt=""><div aria-live="polite"><small>0${i+1} / 08 · ${categories[category(g.id)]}</small><h3>${g.name}</h3><button class="btn alt" data-game="${g.id}">${t('Anforderungen','Requirements')} ↗</button></div>`;
+  });
+  thumbs[1].click();
   const fine=matchMedia('(hover:hover) and (pointer:fine)');
   $('.hero').onpointermove=e=>{
     if(!fine.matches||document.body.classList.contains('still'))return;
@@ -123,7 +143,7 @@ if(page==='games'){
 }
 if(page==='features'){
   main.className='wrap';
-  main.innerHTML=intro('Spielhafen / '+pages.features,t('Eure Welten im Blick.','Your worlds at a glance.'),t('Klicke auf eine Vorschau, um das Panel mit Beispieldaten zu vergrößern.','Click a preview to enlarge the panel with sample data.'))+
+  main.innerHTML=intro('Spielhafen 2.0 / '+pages.features,t('Eure Welten im Blick.','Your worlds at a glance.'),t('Vorschau mit Beispieldaten. Klicke auf ein Bild, um es zu vergrößern.','Preview with sample data. Select an image to enlarge it.'))+
   [[servers,t('Meine Server','My servers'),t('Sieh, wer online ist und wie viel Arbeitsspeicher jeder Server nutzt. Öffne Logs, starte einen Server neu oder sichere eine Welt vor dem Update.','Check player counts and memory use. Read logs, restart a server or back up a world before updating.')],[catalog,t('Spiele und Baupläne','Games and blueprints'),t('Wähle ein Spiel, passe die Regeln an und speichere deine Einstellungen als Entwurf. Passwörter gibst du beim Fortsetzen neu ein.','Pick a game, tune the rules and save your settings as a draft. Re-enter passwords when you resume.')],[preview('setup',t('Ersteinrichtung','First setup')),t('Zugriff und Netzwerk','Access and networking'),t('Beginne lokal. Später kannst du VPN oder Tunnel einrichten und Teammitgliedern einzelne Server zuweisen. Schütze dein Konto mit einem zweiten Faktor.','Start locally. Add a VPN or tunnel later, grant access per server and protect your account with a second factor.')]].map(([pic,h,p])=>`<section class="feature">${pic}<div><h2>${h}</h2><p>${p}</p></div></section>`).join('')+cta;
 }
 if(page==='faq'){
