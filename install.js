@@ -1,68 +1,141 @@
-const systems={debian:'Debian',ubuntu:'Ubuntu',casaos:'CasaOS',unraid:'Unraid',compose:'Docker Compose',windows:'Windows'};
-const clone=`git clone --branch v1.24.0 ${repo}.git`;
+const image='ghcr.io/unddasnoch/spielhafen@sha256:98c70ca4efb1572af86a4985043f12be285fe274dba3b8b430843e329b40442e';
+const flags='--user=0:0 --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID --cap-add=FOWNER --security-opt=no-new-privileges:true';
+const systems={
+  unraid:['Unraid','Docker → Add Container','M3 4h18v6H3zM3 14h18v6H3zM6 7h3M6 17h3'],
+  casaos:['CasaOS','App Store','M3 11l9-8 9 8v10H3zM9 21v-8h6v8'],
+  windows:['Windows','Docker Desktop','M3 5l8-1v7H3zM14 4l7-1v8h-7zM3 14h8v6l-8-1zM14 14h7v7l-7-1z'],
+  linux:['Debian / Ubuntu','Linux','M3 4h18v16H3zM7 9l3 3-3 3M13 15h4'],
+  compose:['Docker Compose','compose.yaml','M12 2l10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5'],
+  vps:['VPS','SSH','M12 2l9 4v6q0 6-9 10-9-4-9-10V6zM9 12l2 2 4-5']
+};
 const initial=location.hash.replace(/^#install-?/,'').split('-')[0];
-let os=Object.hasOwn(systems,initial)?initial:'debian';
-main.className='wrap narrow';
-main.innerHTML=intro('Spielhafen / Installation',t('Los geht’s.','Let’s get started.'),t('Wähle das System, auf dem die Spielserver laufen sollen. Du brauchst einen x86-64-Rechner. Plane mindestens 8 GiB RAM und 50 GB freien Speicher ein.','Choose the machine that will run your game servers. Use an x86-64 system. Plan for at least 8 GiB RAM and 50 GB free storage.'))+
-`<div class="filters">${Object.entries(systems).map(([id,name])=>`<button data-os="${id}">${name}</button>`).join('')}</div>
-<div class="notice">${t('Nur für neue Installationen. Das Panel erhält über Docker weitreichenden Zugriff auf deinen Rechner. Verwende es nur lokal oder im geschützten Heimnetz. Gib Port 3000 nie im Router frei.','For new installations only. Docker gives the panel extensive access to your computer. Use it locally or on a trusted LAN. Never forward port 3000 on your router.')}</div>
-<div id="guide"></div><p>${link('faq',t('Fragen zu Backups oder Einrichtungscodes?','Questions about backups or setup codes?'))} · <a href="${repo}/tree/v1.24.0">${t('Dokumentation','Documentation')} ↗</a></p>`;
-const step=(n,title,body)=>`<section class="step"><small>${t('Schritt','Step')} ${n} / 4</small><h3>${title}</h3>${body}</section>`;
-function code(text){
-  return `<pre>${text.replaceAll('&','&amp;').replaceAll('<','&lt;')}</pre><button class="copy">${t('Kopieren','Copy')}</button>`;
+let os=['debian','ubuntu'].includes(initial)?'linux':Object.hasOwn(systems,initial)?initial:'';
+const code=text=>`<div class="snippet"><pre>${text.replaceAll('&','&amp;').replaceAll('<','&lt;')}</pre><button class="copy">${t('Kopieren','Copy')}</button></div>`;
+main.className='wrap onboard';
+main.innerHTML=intro('Spielhafen 1.25.0 · Docker',t('Dein Panel. Dein Start.','Your panel. Your way.'),t('Starte mit dem Panel. Welche Spiele dazukommen, entscheidest du später.','Start with the panel. Decide which games to add later.'))+
+`<section class="budget"><small>${t('Nur das Panel · empfohlene Reserve','Panel only · suggested allocation')}</small>
+<div class="specs"><div><b>1 vCPU</b>Linux · x86-64</div><div><b>256 MiB</b>RAM</div><div><b>1 GB</b>${t('freier Speicher','free disk space')}</div></div>
+<p>${t('Spielserver brauchen zusätzlich RAM, CPU und Platz für Welten und Backups. Plane das dort ein, wo sie laufen. Läuft ein Spiel auf einem anderen Rechner, braucht es dort die Ressourcen.','Game servers need extra RAM, CPU and space for worlds and backups. Budget for those on the machine running the game, even if it’s a different computer.')}</p>
+<details><summary>${t('Was verbraucht ein leeres Panel?','What does an empty panel use?')}</summary><p>${t('Zwei Tests mit Docker Desktop ohne Spielserver: 79–82 MiB RAM im Leerlauf, 476 MB Docker-Image. Die Werte oben sind Planungswerte, keine garantierten Mindestwerte. Docker, Betriebssystem und Updates brauchen eigenen Platz. Die zentrale Verwaltung weiterer Hosts ist Teil der 2.0-Vorschau.','Two Docker Desktop tests without games: 79–82 MiB idle RAM, 476 MB Docker image. The figures above are estimates, not guaranteed minimums. Allow for Docker, the OS and updates separately. Central management of other hosts is part of the 2.0 preview.')}</p>${link('games',t('Bedarf je Spiel ansehen','View game requirements')+' →')}</details></section>
+<section id="choose"><h2>${t('Wo soll das Panel laufen?','Where will your panel run?')}</h2>
+<div class="systems">${Object.entries(systems).map(([id,[label,sub,d]])=>`<button data-os="${id}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${label}<em>${sub}</em></span></button>`).join('')}</div></section>
+<section id="guide" hidden></section>`;
+const privateIP=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)&&ip.split('.').length===4&&ip.split('.').every(n=>/^(0|[1-9]\d{0,2})$/.test(n)&&+n<256);
+const socket='/var/run/docker.sock';
+const root='/mnt/user/appdata/spielhafen';
+function unraid(ip,port){
+  const fields=[
+    ['Port','WebUI','3000',port,'tcp'],['Variable','Panel Host','PANEL_PUBLIC_HOST',`${ip}:${port}`],
+    ['Variable','Panel Port','PANEL_PUBLIC_PORT',port],['Variable','Panel Bind','PANEL_PUBLIC_BIND','0.0.0.0'],
+    ['Variable','LAN IP','GAME_LAN_IP',ip],['Path','Panel Data','/data',root+'/data','rw'],
+    ['Path','Panel Keys','/keys',root+'/keys','rw'],['Path','Docker Socket',socket,socket,'rw']
+  ];
+  const base=[['Name','Spielhafen'],['Repository',image],['Network Type','bridge'],['Privileged','OFF'],['WebUI','http://[IP]:[PORT:3000]/'],['Extra Parameters',flags],['Post Arguments','node nas.mjs']];
+  const xml=`<?xml version="1.0" encoding="UTF-8"?>
+<Container version="2">
+  <Name>Spielhafen</Name><Repository>${image}</Repository><Network>bridge</Network>
+  <Shell>sh</Shell><Privileged>false</Privileged><Project>${repo}</Project>
+  <WebUI>http://[IP]:[PORT:3000]/</WebUI><Icon>https://unddasnoch.github.io/spielhafen-site/mark.svg</Icon>
+  <ExtraParams>${flags}</ExtraParams><PostArgs>node nas.mjs</PostArgs>
+${fields.map(([type,name,target,value,mode])=>`  <Config Name="${name}" Target="${target}" Default="${value}" Type="${type}" Mode="${mode||''}" Display="always" Required="true" Mask="false">${value}</Config>`).join('\n')}
+</Container>`;
+  return `<a class="btn" id="xml" download="my-Spielhafen.xml" href="data:application/xml;charset=utf-8,${encodeURIComponent(xml)}">${t('XML-Vorlage laden','Download XML template')} ↓</a>
+  <p>${t('In der Dateiverwaltung unter Flash hier ablegen:','In the file manager, save it on Flash under:')}</p>${code('/boot/config/plugins/dockerMan/templates-user/')}
+  <p>Docker → Add Container → Template → User templates → Spielhafen → Apply</p>
+  <details><summary>${t('Kein Upload möglich? Formular manuell ausfüllen','Can’t upload? Fill out the form manually')}</summary>
+  <p>Docker → Add Container → Advanced View</p>${base.map(([k,v])=>`<b>${k}</b>${code(v)}`).join('')}
+  <p>Add another Path, Port, Variable, Label or Device</p>${fields.map(([type,name,target,value,mode])=>`<b>${type} · ${name} · ${target} ${mode||''}</b>${code(value)}`).join('')}</details>`;
 }
-function renderGuide(){
-  document.querySelectorAll('[data-os]').forEach(b=>b.setAttribute('aria-pressed',os===b.dataset.os));
-  if(os==='unraid')return unraidGuide();
-  const win=os==='windows',nas=os==='casaos',compose=os==='compose'||win;
-  const consoleName=win?'PowerShell':os==='casaos'?'SSH / Terminal':'Terminal';
-  const check=nas?'docker info':compose?'docker compose version\ndocker info\ngit --version':'sudo apt update && sudo apt install -y git\ngit --version';
-  const ready=win?t('Installiere Git für Windows und Docker Desktop. Starte Docker Desktop mit Linux-Containern. Öffne PowerShell in einem neuen Arbeitsordner.','Install Git for Windows and Docker Desktop. Start Docker Desktop with Linux containers. Open PowerShell in a new working directory.'):
-    nas?t('Aktiviere Docker in den Systemeinstellungen. Öffne das Terminal mit Docker-Rechten. Halte die private IPv4-Adresse deines NAS bereit.','Enable Docker in system settings. Open a terminal with Docker privileges. Find your NAS private IPv4 address.'):
-    compose?t('Verwende Linux mit Git, Docker Engine und Compose v2. Dein Benutzer muss Docker ausführen dürfen.','Use Linux with Git, Docker Engine and Compose v2. Your user needs Docker access.'):
-    t('Öffne ein Terminal direkt auf dem Rechner oder per SSH. Installiere Git mit einem Konto mit sudo-Rechten. Das Skript kann Docker bei Bedarf nach Rückfrage installieren.','Open a terminal on the machine or via SSH. Install Git with a sudo account. The installer can install Docker if needed after confirmation.');
-  const cmd=win?`${clone}
-if ($LASTEXITCODE -ne 0) { throw "Git clone failed" }
-cd spielhafen
-$gidSocket = docker run --rm -v /var/run/docker.sock:/var/run/docker.sock alpine:3.22 stat -c %g /var/run/docker.sock
-if ($gidSocket -notmatch '^[0-9]+$') { throw "Docker socket unavailable" }
-$env:DOCKER_GID = $gidSocket
-"DOCKER_GID=$gidSocket" | Out-File .env -Encoding ascii -NoClobber -ErrorAction Stop
-docker compose up -d --build`:
-    compose?`${clone} &&
-cd spielhafen &&
-printf 'DOCKER_GID=%s\\n' "$(stat -c %g /var/run/docker.sock)" > .env &&
-docker compose up -d --build`:
-    `${clone} &&
-cd spielhafen &&
-bash install.sh`;
-  const secret=nas?'docker exec spielhafen-panel cat /data/SETUP-CODE.txt':'docker compose exec panel cat /data/SETUP-CODE.txt';
-  $('#guide').innerHTML=step(1,consoleName,`<p>${ready}</p>${win||compose?'<p><a href="https://docs.docker.com/get-started/get-docker/">Docker ↗</a> · <a href="https://git-scm.com/downloads">Git ↗</a></p>':''}${code(check)}<p>${t('Weiter, wenn die Versionsangaben ohne Fehler erscheinen.','Continue when version information appears without errors.')}</p>`)+
-    step(2,t('Panel installieren','Install the panel'),nas?
-    `<p>${t('Gib deine NAS-Adresse ohne Port ein. Sie bleibt im Browser. Der Befehl lädt das aktuelle Docker-Image und speichert Daten und Schlüssel getrennt.','Enter your NAS address without a port. It stays in your browser. The command pulls the latest Docker image and stores data and keys separately.')}</p><label>NAS IPv4<input id="ip" placeholder="192.168.1.50" inputmode="decimal" autocomplete="off"></label><div id="command"></div>`:
-    `<p>${compose?t('Führe den Block im selben Terminal aus. Warte, bis Docker den Panel-Container gestartet hat.','Run this block in the same terminal. Wait until Docker starts the panel container.'):t('Das Skript prüft den Rechner, baut das Panel und zeigt dir den Einrichtungslink. Es öffnet Port 3000 auf allen Netzwerkschnittstellen. Nutze dafür nur einen Rechner im geschützten Heimnetz.','The script checks your system, builds the panel and prints the setup link. It publishes port 3000 on all interfaces. Only use a machine on a protected LAN.')}</p>${code(cmd)}`)+
-    step(3,t('Einrichtungslink öffnen','Open the setup link'),`<p>${compose?t('Öffne auf diesem Rechner','On this computer open')+' <a href="http://127.0.0.1:3000">http://127.0.0.1:3000</a>.':nas?`<span id="naslink">${t('Trage zuerst deine NAS-Adresse ein.','Enter your NAS address first.')}</span>`:t('Öffne den passenden Einrichtungslink aus dem Terminal.','Open the appropriate setup link printed in the terminal.')}</p>${compose||nas?`<p>${t('Lies den Code im selben Terminal aus und trage ihn im Browser ein.','Read the code in the same terminal and enter it in your browser.')}</p>${code(secret)}`:''}<p>${t('Der Code gilt 15 Minuten. Halte Code und Link geheim.','The code is valid for 15 minutes. Keep both code and link secret.')}</p>`)+
-    step(4,t('Deinen ersten Server anlegen','Create your first server'),`<p>${t('Lege dein Administratorkonto an. Wähle für den Einstieg „Standard“, prüfe die vorgeschlagenen Einstellungen und schließe die Systemprüfung ab. Öffne dann den Katalog und wähle dein Spiel.','Create your administrator account. Start with Standard, review the suggested settings and finish the system check. Then open the catalog and choose your game.')}</p>${preview('setup',t('Ersteinrichtung','First setup'))}`);
-  if(nas){
-    const root='/DATA/AppData/spielhafen';
-    $('#ip').oninput=e=>{
-      const ip=e.target.value.trim(),parts=ip.split('.');
-      const valid=parts.length===4&&parts.every(n=>/^(0|[1-9]\d{0,2})$/.test(n)&&+n<256)&&
-        (parts[0]==='10'||ip.startsWith('192.168.')||parts[0]==='172'&&+parts[1]>=16&&+parts[1]<=31);
-      $('#naslink').textContent=valid?`http://${ip}:3000`:t('Private IPv4-Adresse erforderlich.','Private IPv4 address required.');
-      $('#command').innerHTML=valid?code(`docker run -d --pull always --name spielhafen-panel --restart unless-stopped \\
-  --user 0:0 --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --cap-add FOWNER \\
-  --security-opt no-new-privileges:true -p ${ip}:3000:3000 \\
-  -e PANEL_PUBLIC_HOST=${ip}:3000 -e PANEL_PUBLIC_PORT=3000 -e PANEL_PUBLIC_BIND=${ip} \\
-  -v ${root}/data:/data -v ${root}/keys:/keys \\
-  -v /var/run/docker.sock:/var/run/docker.sock \\
-  ghcr.io/unddasnoch/spielhafen:latest node nas.mjs`):`<p>${$('#naslink').textContent}</p>`;
-    };
-  }
+function compose(ip,port,casa){
+  const dir='/DATA/AppData/spielhafen';
+  return `name: spielhafen
+services:
+  panel:
+    image: ${image}
+    restart: unless-stopped
+    user: "0:0"
+    command: ["node", "nas.mjs"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, FOWNER]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["${ip}:${port}:3000"]
+    environment:
+      PANEL_PUBLIC_BIND: "${ip}"
+      PANEL_PUBLIC_PORT: "${port}"${casa?`
+      PANEL_PUBLIC_HOST: "${ip}:${port}"
+      GAME_LAN_IP: "${ip}"`:''}
+    volumes:
+      - ${casa?dir+'/data':'data'}:/data
+      - ${casa?dir+'/keys':'keys'}:/keys
+      - ${socket}:${socket}
+${casa?`x-casaos:
+  main: panel
+  scheme: http
+  port_map: "${port}"`:`volumes:
+  data:
+  keys:`}`;
+}
+function guide(scroll){
+  const area=$('#guide'),nas=['unraid','casaos'].includes(os),isXML=os==='unraid',vps=os==='vps';
+  document.querySelectorAll('[data-os]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.os===os)));
+  area.hidden=false;
+  const prompt=isXML?'Docker → Add Container':nas?t('App Store → Eigene Installation → Import','App Store → Custom Install → Import'):os==='windows'?'Docker Desktop → PowerShell':os==='compose'?'Docker Compose':vps?'VPS · SSH':'Debian / Ubuntu';
+  const dockerRun=`docker run -d --name spielhafen-panel --restart unless-stopped ${flags} -p 127.0.0.1:3000:3000 -e PANEL_PUBLIC_BIND=127.0.0.1 -e PANEL_PUBLIC_PORT=3000 -v spielhafen_data:/data -v spielhafen_keys:/keys -v ${socket}:${socket} ${image} node nas.mjs`;
+  area.innerHTML=`<small>${systems[os][0]} · ${t('Neuinstallation','New installation')}</small>
+  <p class="safety">${t('Nur leere Datenordner verwenden. Der Docker-Zugriff gibt dem Panel Kontrolle über den Rechner. Panelport privat halten.','Use empty data directories only. Docker access gives the panel control over the host. Keep the panel port private.')}</p>
+  <div class="steps"></div><div id="instruction"></div><div class="walk"><button id="back">← ${t('Zurück','Back')}</button><button class="btn" id="next">${t('Weiter','Next')} →</button></div>`;
+  const steps=[
+    [prompt,nas?`<p>${t('Gib die lokale IP deines NAS ein. Sie bleibt im Browser. Wähle einen freien Port.','Enter your NAS address. It stays in your browser. Choose a free port.')}</p>
+      <div class="nas-fields"><label>NAS IPv4<input id="ip" inputmode="decimal" placeholder="192.168.1.50"></label><label>Port<input id="port" inputmode="numeric" maxlength="5" value="3000"></label></div><p id="validation" role="status"></p>`:
+      `<p>${os==='windows'?t('Starte Docker Desktop mit Linux-Containern. Öffne PowerShell.','Start Docker Desktop using Linux containers. Open PowerShell.'):vps?t('Melde dich per SSH mit Schlüssel an. Prüfe den Hostschlüssel. Port 3000 bleibt in der Firewall geschlossen.','Use SSH key login and verify the host key. Keep port 3000 closed in the firewall.'):t('Öffne ein Terminal auf dem Docker-Rechner.','Open a terminal on the Docker host.')}</p>
+      ${code(os==='compose'?'docker compose version':'docker info')}<p>${t('Docker antwortet ohne Fehler? Dann weiter.','If Docker responds without errors, continue.')} <a href="https://docs.docker.com/get-started/get-docker/">Docker ${t('installieren','installation')} ↗</a></p>`],
+    [t('Panel starten','Start the panel'),''],
+    [t('Konto anlegen','Create your account'),'']
+  ];
+  let step=0,ip='127.0.0.1',port='3000';
+  const draw=()=>{
+    $('.steps').innerHTML=steps.map((s,i)=>`<span class="${i<=step?'done':''}">${i+1} · ${[t('Vorbereiten','Prepare'),t('Starten','Start'),t('Konto','Account')][i]}</span>`).join('');
+    let body=steps[step][1];
+    if(step===1){
+      body=isXML?`<p>${t('Unraid veröffentlicht den Port auf allen Schnittstellen. Zugriff vorher auf das Heimnetz begrenzen.','Unraid publishes the port on all interfaces. Restrict access to your LAN first.')}</p>`+unraid(ip,port):
+      nas?`<p>${t('Als Docker Compose importieren. Prüfe vor dem Start die Ordner unter /DATA/AppData/spielhafen und den Port.','Import as Docker Compose. Check the folders under /DATA/AppData/spielhafen and the port before starting.')}</p>`+code(compose(ip,port,true)):
+      os==='compose'?`<p>${t('In einem neuen Ordner als compose.yaml speichern.','Save as compose.yaml in a new directory.')}</p>`+code(compose(ip,port,false))+code('docker compose up -d'):
+      `<p>${t('Diesen Befehl einmal ausführen. Docker lädt das Panel und startet es.','Run this command once. Docker downloads and starts the panel.')}</p>`+code(dockerRun)+(['linux','vps'].includes(os)?`<details><summary>${t('Alternativ: Installationsskript mit Git','Alternative: installation script using Git')}</summary>${code(`git clone --depth 1 --branch v1.25.0 ${repo}.git && cd spielhafen && bash install.sh --bind 127.0.0.1`)}<p>${t('Nutze danach den privaten Link aus dem Installer.','Then use the private link from the installer.')}</p></details>`:'');
+      body+=`<p>${t('Erst weiter, wenn der Container läuft.','Continue once the container is running.')}</p>`;
+    }
+    if(step===2){
+      body=(vps?`<p>${t('Auf deinem Rechner: Nutzer und Adresse ersetzen und Tunnel offen lassen.','On your computer: replace the username and address and leave the tunnel open.')}</p>${code('ssh -N -L 127.0.0.1:3000:127.0.0.1:3000 user@vps.example')}`:'')+
+      `<p>${nas?t('Öffne diese Datei als Administrator in der Dateiverwaltung:','Open this file as administrator in the file manager:'):t('Lies den privaten Einrichtungscode im Terminal aus:','Read your private setup code in the terminal:')}</p>`+
+      code(nas?`${isXML?root:'/DATA/AppData/spielhafen'}/data/SETUP-CODE.txt`:`${os==='compose'?'docker compose exec --user 1000 panel':'docker exec --user 1000 spielhafen-panel'} cat /data/SETUP-CODE.txt`)+
+      `<p>${t('Gib den Code innerhalb von 15 Minuten im Panel ein. Erstelle dein Konto und wähle „Standard“. Fertig, sobald du den Katalog siehst.','Enter the code in the panel within 15 minutes. Create your account and choose Standard. You’re ready when the catalog appears.')}</p>
+      <a class="btn" target="_blank" rel="noopener noreferrer" href="http://${ip}:${port}">${t('Panel öffnen','Open panel')} ↗</a><p>http://${ip}:${port}</p>
+      <details><summary>${t('Code abgelaufen oder Panel nicht erreichbar?','Expired code or panel unavailable?')}</summary><p>${t('Starte den noch nicht eingerichteten Container neu und lies die Datei erneut. Bei einem Startfehler prüfe Port, Docker-Rechte und beide Speicherpfade. Bestehende Daten nicht überschreiben.','Restart the unconfigured container and read the file again. If startup fails, check the port, Docker permissions and both storage paths. Preserve existing data.')}</p>${preview('setup',t('Einrichtung','Setup'))}</details>`;
+    }
+    $('#instruction').innerHTML=`<h3 tabindex="-1">${steps[step][0]}</h3>${body}`;
+    $('#back').hidden=step===0;
+    $('#next').hidden=step===2;
+    $('#next').disabled=false;
+    if(!step&&nas){
+      $('#ip').value=ip==='127.0.0.1'?'':ip;
+      $('#port').value=port;
+      const validate=()=>{
+        ip=$('#ip').value.trim();port=$('#port').value;
+        const valid=privateIP(ip)&&/^[1-9]\d{3,4}$/.test(port)&&+port>=1024&&+port<=65535;
+        $('#next').disabled=!valid;
+        $('#validation').textContent=valid?`http://${ip}:${port}`:!ip?'':!privateIP(ip)?t('Private IPv4-Adresse erforderlich.','Private IPv4 required.'):'Port: 1024–65535';
+      };
+      $('#ip').oninput=$('#port').oninput=validate;validate();
+    }
+    if(scroll){$('#instruction h3').focus({preventScroll:true});area.scrollIntoView({block:'start'})}
+  };
+  $('#next').onclick=()=>{step++;draw()};
+  $('#back').onclick=()=>{step--;draw()};
+  draw();
 }
 main.onclick=async e=>{
-  const b=e.target;
-  if(b.dataset.os){os=b.dataset.os;history.replaceState(null,'','#install-'+os);renderGuide()}
+  const b=e.target.closest('button');
+  if(!b)return;
+  if(b.dataset.os){os=b.dataset.os;history.replaceState(null,'','#install-'+os);guide(true)}
   if(b.matches('.copy')){
     const pre=b.previousElementSibling;
     try{await navigator.clipboard.writeText(pre.textContent);b.textContent=t('Kopiert ✓','Copied ✓')}
@@ -70,73 +143,4 @@ main.onclick=async e=>{
     setTimeout(()=>b.textContent=t('Kopieren','Copy'),2000);
   }
 };
-function unraidGuide(){
-  const image='ghcr.io/unddasnoch/spielhafen:latest';
-  const params='--user=0:0 --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID --cap-add=FOWNER --security-opt=no-new-privileges:true';
-  const folder='/mnt/user/appdata/spielhafen';
-  const file='my-Spielhafen.xml';
-  const txt=t('Vorlage herunterladen','Download template');
-  $('#guide').innerHTML=step(1,t('Unraid-Vorlage erstellen','Create an Unraid template'),`
-    <p>${t('Öffne in Unraid Settings → Docker und prüfe, ob Docker aktiviert ist. Trage hier die lokale IPv4-Adresse deines Unraid-Servers ein, ohne http://. Die Adresse bleibt im Browser.','Check that Docker is enabled in Unraid under Settings → Docker. Enter your Unraid LAN IPv4 address without http://. It stays in your browser.')}</p>
-    <div class="nas-fields"><label>Unraid IPv4<input id="ip" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off"></label>
-    <label>Host Port<input id="port" inputmode="numeric" value="3000" maxlength="5"></label></div>
-    <p id="validation" role="status"></p><a id="xml" class="btn" download="${file}" aria-disabled="true">${txt} ↓</a>`)+
-    step(2,t('Vorlage in Unraid auswählen','Select the template in Unraid'),`
-    <p>${t('Öffne über die Unraid-Dateiverwaltung den USB-Stick „Flash“ und dort den Ordner','In the Unraid file manager, open the Flash drive and go to')} <code>/boot/config/plugins/dockerMan/templates-user/</code>. ${t('Lade my-Spielhafen.xml dort hoch. Bestehende Vorlagen nicht überschreiben. Gib den USB-Stick dafür nicht im Netzwerk frei.','Upload my-Spielhafen.xml there. Do not overwrite existing templates or share the flash drive over the network.')}</p>
-    <p><b>Docker → Add Container → Template → User templates → Spielhafen</b></p>
-    <p>${t('Fehlt die Upload-Funktion oder der Eintrag? Öffne „Add Container“ ohne Vorlage und nutze die folgenden Formularwerte.','No upload option or template entry? Open Add Container without a template and use the form values below.')}</p>
-    <details><summary>${t('Manuell ausfüllen · alle Formularfelder','Fill in manually · all form fields')}</summary>
-    <p>${t('Aktiviere oben rechts „Advanced View“. Übernimm die folgenden Werte.','Enable Advanced View at the top right. Use the following values.')}</p><div id="manual"></div></details>`)+
-    step(3,t('Prüfen und übernehmen','Review and apply'),`
-    <p>${t('Kontrolliere die IP, den freien Host-Port und die Appdata-Pfade. „Privileged“ bleibt ausgeschaltet. Verwende nur eigene, leere Spielhafen-Ordner: Beim Start werden deren Rechte angepasst.','Check the IP, available host port and appdata paths. Leave Privileged off. Use dedicated empty Spielhafen folders: startup adjusts their permissions.')}</p>
-    <p>${t('Klicke auf „Apply“, warte auf den Download und wähle „Done“. Unter Docker sollte Spielhafen nun laufen. Die Portfreigabe gilt auf allen Host-Schnittstellen. Beschränke den Zugriff auf dein Heimnetz.','Click Apply, wait for the download and select Done. Spielhafen should now be running under Docker. The port is published on all host interfaces. Restrict access to your LAN.')}</p>`)+
-    step(4,t('WebUI öffnen und Konto anlegen','Open the WebUI and create your account'),`
-    <p><b>Docker → Spielhafen → WebUI</b> <span id="naslink"></span></p>
-    <p>${t('Öffne in der Unraid-Dateiverwaltung als Administrator die folgende Datei und lies den Einrichtungscode:','As administrator, open this file in the Unraid file manager and read the setup code:')}</p>
-    <code>${folder}/data/SETUP-CODE.txt</code>
-    <p>${t('Gib den Code nur im lokalen Panel ein. Er gilt 15 Minuten. Ist er abgelaufen, starte den noch nicht eingerichteten Container über „Restart“ neu und öffne die Datei erneut. Lege dein Konto an und wähle „Standard“ für den Einstieg.','Enter the code only in your local panel. It expires after 15 minutes. If expired, restart the unconfigured container via Restart and reopen the file. Create your account and select Standard to get started.')}</p>${preview('setup',t('Ersteinrichtung','First setup'))}`);
-  function update(){
-    const ip=$('#ip').value.trim(),port=$('#port').value;
-    const validIP=ip.split('.').length===4&&ip.split('.').every(n=>/^(0|[1-9]\d{0,2})$/.test(n)&&+n<256)&&
-      /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
-    const validPort=/^[1-9]\d{3,4}$/.test(port)&&+port>=1024&&+port<=65535;
-    const valid=validIP&&validPort;
-    $('#validation').textContent=!validIP?t('Bitte eine private IPv4-Adresse eingeben.','Enter a private IPv4 address.'):!validPort?t('Wähle einen Port von 1024 bis 65535.','Choose a port from 1024 to 65535.'):`${file} · ${ip}:${port}`;
-    $('#naslink').textContent=valid?` · http://${ip}:${port}`:'';
-    const host=valid?`${ip}:${port}`:t('Schritt 1 ausfüllen','Complete step 1');
-    const configs=[
-      ['Port','WebUI','3000',validPort?port:'—','tcp'],
-      ['Variable','Panel Host','PANEL_PUBLIC_HOST',host],
-      ['Variable','Panel Port','PANEL_PUBLIC_PORT',validPort?port:'—'],
-      ['Variable','Panel Bind','PANEL_PUBLIC_BIND','0.0.0.0'],
-      ['Path','Panel Data','/data',folder+'/data','rw'],
-      ['Path','Panel Keys','/keys',folder+'/keys','rw'],
-      ['Path','Docker Socket','/var/run/docker.sock','/var/run/docker.sock','rw']
-    ];
-    const base=[['Name','Spielhafen'],['Repository',image],['Network Type','bridge'],['Privileged','OFF'],['WebUI','http://[IP]:[PORT:3000]/'],['Extra Parameters',params],['Post Arguments','node nas.mjs']];
-    $('#manual').innerHTML=base.map(([k,v])=>`<div class="nas-value"><b>${k}</b>${code(v)}</div>`).join('')+
-      `<p>${t('Für jede folgende Zeile „Add another Path, Port, Variable, Label or Device“ wählen. Links steht das Ziel im Container bzw. der Key, rechts der einzutragende Host-Wert.','For each row choose Add another Path, Port, Variable, Label or Device. The container target or key is on the left, the host value on the right.')}</p>`+
-      configs.map(([type,name,target,value,mode])=>`<div class="nas-value"><b>${type} · ${name} ${mode==='rw'?'· Read/Write':mode?'· TCP':''}<br>${target}</b>${code(value)}</div>`).join('');
-    const download=$('#xml');
-    download.setAttribute('aria-disabled',String(!valid));
-    if(!valid){download.removeAttribute('href');return}
-    const xml=`<?xml version="1.0" encoding="UTF-8"?>
-<Container version="2">
-  <Name>Spielhafen</Name>
-  <Repository>${image}</Repository>
-  <Network>bridge</Network>
-  <Shell>sh</Shell>
-  <Privileged>false</Privileged>
-  <Project>${repo}</Project>
-  <WebUI>http://[IP]:[PORT:3000]/</WebUI>
-  <Icon>https://unddasnoch.github.io/spielhafen-site/mark.svg</Icon>
-  <ExtraParams>${params}</ExtraParams>
-  <PostArgs>node nas.mjs</PostArgs>
-${configs.map(([type,name,target,value,mode])=>`  <Config Name="${name}" Target="${target}" Default="${value}" Type="${type}" Mode="${mode||''}" Display="always" Required="true" Mask="false">${value}</Config>`).join('\n')}
-</Container>`;
-    download.href='data:application/xml;charset=utf-8,'+encodeURIComponent(xml);
-  }
-  $('#ip').oninput=$('#port').oninput=update;
-  update();
-}
-renderGuide();
+if(os)guide(false);
