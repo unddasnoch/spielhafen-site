@@ -68,7 +68,7 @@ function details(g){
 const cta=`<section class="cta"><h2>${t('Bereit für die erste Welt?','Ready for your first world?')}</h2>${install}</section>`;
 if(page==='index'){
   main.innerHTML=`<section class="hero"><div class="sky"></div><div class="heroText">
-  <a class="release" href="${repo}/releases/latest"><i></i><strong>v1.24.0</strong> · ${t('Release ansehen','View release')} ↗</a>
+  <a class="release" href="${repo}/releases/latest"><i></i><strong>v1.25.0</strong> · ${t('Release ansehen','View release')} ↗</a>
   <h1>${t('Deine Gameserver.','Your game servers.')}<br><u>${t('Dein Heimathafen.','Your home port.')}</u></h1>
   <p>${t('Starte Minecraft, Valheim und mehr auf deiner eigenen Hardware. Verwalte eure Welten, Mods und Backups in einem Panel.','Run Minecraft, Valheim and more on your own hardware. Manage worlds, mods and backups in one panel.')}</p>
   <div class="actions">${install}${link('games',t('Spiele entdecken','Explore games')+' →','btn alt')}</div></div>
@@ -78,7 +78,27 @@ if(page==='index'){
   <div class="grid">${['minecraft','palworld','valheim','cs2','terraria','rust','factorio','satisfactory'].map(id=>card(games.find(g=>g.id===id))).join('')}</div></section>
   <section class="wrap block" id="panel"><small>${t('So geht’s','How it works')}</small><h2>${t('Vom Rechner zur Spielwelt','From computer to game world')}</h2>
   <div class="three">${[[t('Panel installieren','Install the panel'),t('Wähle dein System und folge der Anleitung für Docker.','Choose your system and follow the Docker guide.')],[t('Spiel wählen','Pick a game'),t('Lege Servername, Spielerzahl und passende Regeln fest.','Pick a server name, player limit and rules.')],[t('Freunde einladen','Invite friends'),t('Starte den Server und teile die Spieladresse mit deiner Gruppe.','Start the server and share its game address with your group.')]].map(([h,p],i)=>`<div><small>0${i+1}</small><h3>${h}</h3><p>${p}</p></div>`).join('')}</div>${link('features',t('Das Panel ansehen','See the panel')+' →')}</section>${cta}`;
-  fetch('https://api.github.com/repos/unddasnoch/spielhafen/releases/latest').then(r=>r.json()).then(d=>{if(/^v\d+\.\d+\.\d+$/.test(d.tag_name))$('.release strong').textContent=d.tag_name}).catch(()=>{});
+  const stage=$('.stage');
+  const fine=matchMedia('(hover:hover) and (pointer:fine)');
+  $('.hero').onpointermove=e=>{
+    if(!fine.matches||document.body.classList.contains('still'))return;
+    stage.style.setProperty('--shift',`${(e.clientX/innerWidth-.5)*16}px`);
+  };
+  $('.hero').onpointerleave=()=>stage.style.removeProperty('--shift');
+  if('IntersectionObserver' in window){
+    const observer=new IntersectionObserver(entries=>{
+      for(const entry of entries){
+        if(entry.target===stage){
+          entry.target.closest('.hero').classList.toggle('away',entry.boundingClientRect.bottom<0);
+        }else if(entry.isIntersecting){
+          entry.target.classList.add('arrive');
+          observer.unobserve(entry.target);
+        }
+      }
+    });
+    observer.observe(stage);
+    document.querySelectorAll('.block h2,.card,.three>div,.cta').forEach(el=>observer.observe(el));
+  }
 }
 if(page==='games'){
   main.className='wrap';
