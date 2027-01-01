@@ -325,6 +325,16 @@ body:not(.still) .tour .ready:not(.in-view)>*{opacity:0}
 #next:disabled{opacity:.5;cursor:not-allowed;transform:none}
 .onboard input{margin-top:8px}
 .onboard .shot{max-width:560px;width:100%;margin-top:16px}
+.build-info{margin:24px auto;text-align:center}
+.connections div,.connections output span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.connections button{border:1px solid #405672;border-radius:20px;padding:8px 13px;font-size:14px}
+.connections button[aria-pressed=true]{color:#071524;background:var(--mint);border-color:transparent}
+.connections output{display:block;color:#c3d6e8;font-size:16px}
+.connections output span{margin:23px 0;flex-wrap:nowrap;color:white;font-size:14px;font-weight:650}
+.connections i{position:relative;flex:1;background:#426581;height:2px;box-shadow:none}
+.connections i:after{content:"";position:absolute;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px #63e4ff;animation:travel 2.4s ease-in-out infinite both}
+.connections i+i:after{animation-delay:1.2s}
+@keyframes travel{0%{left:0;opacity:0}10%,40%{opacity:1}50%,100%{left:calc(100% - 8px);opacity:0}}
 @media(max-width:720px){
  .systems{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .systems button{flex-direction:column;align-items:flex-start;gap:8px;padding:14px;font-size:15px}

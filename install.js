@@ -1,4 +1,4 @@
-const image='spielhafen-v2:g23';
+const image=release.previewImage;
 const flags='--user=1000:1000 --cap-drop=ALL --read-only --security-opt=no-new-privileges:true';
 const systems={
   unraid:['Unraid','Docker → Add Container','M3 4h18v6H3zM3 14h18v6H3zM6 7h3M6 17h3'],
@@ -17,6 +17,11 @@ main.innerHTML=intro('Spielhafen 2.0 · Docker',t('Dein Panel. Dein Start.','You
 <div class="specs"><div><b>1 vCPU</b>Linux · x86-64</div><div><b>256 MiB</b>RAM</div><div><b>1 GB</b>${t('freier Speicher','free disk space')}</div></div>
 <p>${t('Spielserver brauchen zusätzlich RAM, CPU und Platz für Welten und Backups. Plane das dort ein, wo sie laufen. Läuft ein Spiel auf einem anderen Rechner, braucht es dort die Ressourcen.','Game servers need extra RAM, CPU and space for worlds and backups. Budget for those on the machine running the game, even if it’s a different computer.')}</p>
 <details><summary>${t('Was verbraucht ein leeres Panel?','What does an empty panel use?')}</summary><p>${t('Spielhafen 2.0 ohne Spielserver: 8 und 23 MiB RAM in zwei Momentaufnahmen nach dem Start mit Docker Desktop. Das fertige Image belegt rund 28 MB. Die Reserve oben gilt für den Betrieb. Docker, Betriebssystem und der lokale Build benötigen zusätzlich Platz.','Spielhafen 2.0 without game servers: 8 and 23 MiB RAM in two snapshots after startup on Docker Desktop. The runtime image takes about 28 MB. The suggested allocation covers runtime. Docker, the OS and local builds need extra space.')}</p>${link('games',t('Bedarf je Spiel ansehen','View game requirements')+' →')}</details></section>
+<div class="build-info"><a href="${repo}/archive/${release.source}.zip">${t('Quellcode herunterladen','Download source')} · ${release.version} ↓</a>
+<details><summary>${t('Welche Systeme wurden geprüft?','Which systems were tested?')}</summary>
+<p>${release.tested.windows} · ${release.architecture}</p>
+<p>${t('Konto, Neustart und isolierter open.mp-Test mit vorbereiteten Dateien geprüft. Unraid-Formular, XML und CasaOS-Compose auf Docker Desktop getestet. Debian 12.15: Installer-Vorprüfung mit simulierter Docker-CLI.','Account, restart and isolated open.mp test with prepared files verified. Unraid form, XML and CasaOS Compose tested on Docker Desktop. Debian 12.15: installer checks with simulated Docker CLI.')}</p>
+<p>${t('Native Prüfung ausstehend','Native tests pending')}: ${release.pending.join(', ')}.</p></details></div>
 <section id="choose"><h2>${t('Wo soll das Panel laufen?','Where will your panel run?')}</h2>
 <div class="systems">${Object.entries(systems).map(([id,[label,sub,d]])=>`<button data-os="${id}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${label}<em>${sub}</em></span></button>`).join('')}</div></section>
 <section id="guide" hidden></section>`;
@@ -90,14 +95,22 @@ $env:PANEL_IP = '127.0.0.1'
 $env:PANEL_HTTPS_PORT = '3443'`:`export DOCKER_GID="$(stat -c %g /var/run/docker.sock)" PANEL_IP=127.0.0.1 PANEL_HTTPS_PORT=3443`;
   area.innerHTML=`<small>${systems[os][0]} · ${t('Neuinstallation','New installation')}</small>
   <p class="safety">${t('Nur leere Datenordner verwenden. Der Docker-Zugriff gibt dem Panel Kontrolle über den Rechner. Panelport privat halten.','Use empty data directories only. Docker access gives the panel control over the host. Keep the panel port private.')}</p>
-  <div class="steps"></div><div id="instruction"></div><div class="walk"><button id="back">← ${t('Zurück','Back')}</button><button class="btn" id="next">${t('Weiter','Next')} →</button></div>`;
+  <div class="steps"></div><div id="instruction"></div><div class="walk"><button id="back">← ${t('Zurück','Back')}</button><button class="btn" id="next">${t('Weiter','Next')} →</button></div>
+  <details><summary>${t('Startprobleme, Neustart & Updates','Startup issues, restart & updates')}</summary>
+    <p><b>CPU</b> · ${win?t('Docker Desktop auf Linux-Container umstellen.','Switch Docker Desktop to Linux containers.'):t('Linux auf x86-64 verwenden.','Use Linux on x86-64.')} ${t('ARM ist noch nicht freigegeben.','ARM is not verified yet.')}</p>
+    <p><b>Docker</b> · ${nas?t('Gruppen-ID des Sockets und beide Ordner prüfen: Besitzer 1000, Rechte 0700.','Check socket group ID and both folders: owner 1000, permissions 0700.'):t('Prüfe die lokale Engine und die Socket-Gruppe. Bei fehlendem Volume stoppen und die ursprünglichen Daten- und Schlüsselvolumes gemeinsam wieder anbinden.','Check the local engine and socket group. If a volume is missing, stop and reconnect the original data and key volumes together.')}</p>
+    <p><b>Port</b> · ${nas?t('Ist der Port belegt, in Schritt 1 einen freien Port wählen und die Vorlage erneut erzeugen.','If busy, choose a free port in step 1 and regenerate the template.'):t('Bei Konflikten vor dem ersten Start PANEL_HTTPS_PORT auf einen freien Port setzen. Auch die Browseradresse und ggf. den SSH-Tunnel anpassen.','If busy, set PANEL_HTTPS_PORT to a free port before starting. Adjust the browser address and any SSH tunnel.')}</p>
+    <p><b>${t('Neustart','Restart')}</b> · ${isXML?'Docker → Spielhafen-v2 → Restart':nas?'CasaOS → Spielhafen-v2 → Restart':win?'Docker Desktop → Containers → spielhafen-preview → Restart':t('Im Projekt mit derselben Docker-GID und Portwahl:','In the project with the same Docker GID and port:')}</p>
+    ${!nas&&!win?code(`${dc} restart`):''}
+    <p><b>Update</b> · ${t('Vor dem Wechsel Panel und Spiele stoppen. Daten, Schlüssel und Welten getrennt sichern. Die Vorschau nur auf Kopien testen. Zur Rückkehr die Vorschau stoppen und die alte Version mit ihren ursprünglichen Volumes starten. Änderungen an Kopien vorher abgleichen.','Stop the panel and games before switching. Back up data, keys and worlds separately. Test the preview only on copies. To return, stop the preview and start the old version with its original volumes. Reconcile changes to copies first.')}</p>
+  </details>`;
   const steps=[
     [prompt,nas?`<p>${t('Die Vorlage benötigt das lokal geladene Testimage','This template requires the locally loaded test image')} <code>${image}</code>. ${t('Das öffentliche 2.0-Image steht noch aus. Ohne Testimage bitte auf den Release warten.','The public 2.0 image is pending. Without the test image, wait for release.')}</p>
       <div class="nas-fields"><label>NAS IPv4<input id="ip" inputmode="decimal" placeholder="192.168.1.50"></label><label>HTTPS Port<input id="port" inputmode="numeric" maxlength="5" value="3443"></label></div>
       <label>${t('Docker-Gruppe (GID)','Docker group (GID)')}<input id="gid" inputmode="numeric" maxlength="10"></label>
       <p>${t('Übernimm die Gruppen-ID aus den Eigenschaften von /var/run/docker.sock. Lege in der Dateiverwaltung zwei private Ordner an (UID/GID 1000, Rechte 0700):','Use the group ID shown in the properties of /var/run/docker.sock. Create two private folders in the file manager (UID/GID 1000, permissions 0700):')}</p>${code(dir+'/data\n'+dir+'/keys')}<p id="validation" role="status"></p>`:
       `<p>${win?t('Starte Docker Desktop mit Linux-Containern. Öffne PowerShell.','Start Docker Desktop using Linux containers. Open PowerShell.'):vps?t('Per SSH mit Schlüssel anmelden. Hostschlüssel prüfen und Port 3443 geschlossen halten.','Connect using SSH keys. Verify the host key and keep port 3443 closed.'):t('Öffne das Terminal auf dem Linux-Rechner.','Open a terminal on your Linux machine.')}</p>
-      <p>${t('Für die Vorschau brauchst du Git, Docker und Compose. Lade den 2.0-Quellcode in einen neuen Ordner:','The preview requires Git, Docker and Compose. Download the 2.0 source to a new folder:')}</p>${code(`git clone --depth 1 --branch v2 ${repo}.git spielhafen-v2`)}<p>${t('Nur nach erfolgreichem Download weiter. Im selben Fenster bleiben.','Continue only after a successful download. Stay in this window.')}</p>`],
+      <p>${t('Für die Vorschau brauchst du Git, Docker und Compose. Lade den geprüften 2.0-Stand in einen neuen Ordner:','The preview requires Git, Docker and Compose. Download the tested 2.0 revision to a new folder:')}</p>${code(`git clone --no-checkout --filter=blob:none --single-branch --branch v2 ${repo}.git spielhafen-v2${win?'\nif ($LASTEXITCODE) { throw "Git" }\n':' &&\n'}git -C spielhafen-v2 checkout --detach ${release.source}`)}<p>${t('Nur nach erfolgreichem Download weiter. Im selben Fenster bleiben.','Continue only after a successful download. Stay in this window.')}</p>`],
     [t('Panel starten','Start the panel'),''],
     [t('Konto anlegen','Create your account'),'']
   ];

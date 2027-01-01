@@ -25,7 +25,7 @@ $('footer').innerHTML=`<div class="wrap bar">${logo}<a href="${repo}">GitHub ↗
 document.body.id='top';
 const main=$('main');
 const intro=(tag,title,sub)=>`<div class="intro"><small>${tag}</small><h1>${title}</h1><p>${sub}</p></div>`;
-const preview=(id,label)=>`<button class="shot ${id}" data-img="${id}" aria-label="${label}"><img src="v2-${id}${en?'-en':''}.jpg" width="1440" height="960" alt="${label}"></button>`;
+const preview=(id,label)=>`<button class="shot ${id}" data-img="${id}" aria-label="${label}"><img loading="lazy" src="v2-${id}${en?'-en':''}.jpg" width="1440" height="960" alt="${label}"></button>`;
 const servers=preview('servers',t('Meine Server · Beispielansicht','My servers · sample data'));
 const catalog=preview('catalog',t('Spielekatalog','Game catalog'));
 const modal=document.createElement('dialog');
@@ -63,7 +63,7 @@ function details(g){
     ${g.id==='dune-awakening'?'<p>Linux x86-64 · AVX2 · SSD · Funcom Self-Hosting Token</p>':''}
     ${extra?`<p>${t('Bereite die benötigten Spieldateien gemäß Panel-Anleitung vor.','Prepare the game files as instructed in the panel.')}</p>`:''}
     ${g.terms.some(k=>tokens[k])?`<p>${t('Benötigt','Required')}: ${g.terms.map(k=>tokens[k]).filter(Boolean).join(', ')}</p>`:''}
-    ${install}</div></article>`);
+    ${['dune-awakening','space-engineers'].includes(g.id)?`<p>${t('Nur Information · keine Installation in der Vorschau.','Information only · no installation in the preview.')}</p>`:install}</div></article>`);
 }
 const cta=`<section class="cta"><h2>${t('Bereit für die erste Welt?','Ready for your first world?')}</h2>${install}</section>`;
 if(page==='index'){
@@ -163,7 +163,7 @@ if(page==='games'){
   });
   search.oninput=render;render();
   document.addEventListener('keydown',e=>{
-    if(modal.open||e.target===search||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.key.length!==1||!e.key.trim())return;
+    if(modal.open||e.target.closest?.('input,button,textarea,select,[contenteditable]')||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.key.length!==1||!e.key.trim())return;
     e.preventDefault();search.focus();search.value+=e.key;render();
   });
 }
@@ -200,6 +200,25 @@ if(page==='features'){
   chapters.forEach((section,i)=>{
     const shot=section.querySelector('.shot');
     const copy=section.querySelector('div');
+    if(section.id==='system'){
+      const routes=[
+        ['LAN',t('Heimnetz','Home LAN'),t('Im selben Netz nutzt ihr die lokale Spieladresse. Der Router braucht keine Freigabe.','On the same network, use the local game address. No forwarding required.')],
+        ['Router','Router',t('Mit öffentlicher IPv4 nur den benötigten Spielport und das richtige Protokoll weiterleiten. Den Panelport privat halten.','With public IPv4, forward only the required game port and protocol. Keep the panel port private.')],
+        ['VPN','VPN',t('Freunde verbinden sich über einen VPN-Client mit deinem privaten Netz.','Friends use a VPN client to join your private network.')],
+        ['playit.gg','Tunnel',t('Bei CGNAT kann ein Spieltunnel helfen. Dafür brauchst du einen Agenten und eine Kontofreigabe.','Behind CGNAT a game tunnel may help. An agent and account approval are required.')]
+      ];
+      const demo=document.createElement('aside');
+      demo.className='connections';
+      demo.innerHTML=`<div>${routes.map(([label])=>`<button>${label}</button>`).join('')}</div><output></output>`;
+      const buttons=[...demo.querySelectorAll('button')];
+      buttons.forEach((b,k)=>b.onclick=()=>{
+        buttons.forEach((other,j)=>other.setAttribute('aria-pressed',String(j===k)));
+        demo.querySelector('output').innerHTML=`<span>${t('Spieler','Players')}<i></i>${routes[k][1]}<i></i>Server</span>${routes[k][2]}`;
+      });
+      buttons[0].click();
+      copy.querySelector('p').replaceWith(demo);
+      copy.querySelector('strong').textContent=t('Beispiel · Panelzugang bleibt privat','Example · Panel access stays private');
+    }
     copy.insertAdjacentHTML('afterbegin',`<small>0${i+1} <span>/ 0${chapters.length}</span></small>`);
     shot.insertAdjacentHTML('beforeend',`<span aria-hidden="true">⤢</span>`);
     if(section.id==='software'){
