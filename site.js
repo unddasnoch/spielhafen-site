@@ -25,7 +25,7 @@ $('footer').innerHTML=`<div class="wrap bar">${logo}<a href="${repo}">GitHub ↗
 document.body.id='top';
 const main=$('main');
 const intro=(tag,title,sub)=>`<div class="intro"><small>${tag}</small><h1>${title}</h1><p>${sub}</p></div>`;
-const preview=(id,label)=>`<button class="shot ${id}" data-img="${id}" aria-label="${label}"><img src="${page==='features'?`v2-${id}${en?'-en':''}`:id}.jpg" width="1440" height="960" alt="${label}"></button>`;
+const preview=(id,label)=>`<button class="shot ${id}" data-img="${id}" aria-label="${label}"><img src="v2-${id}${en?'-en':''}.jpg" width="1440" height="960" alt="${label}"></button>`;
 const servers=preview('servers',t('Meine Server · Beispielansicht','My servers · sample data'));
 const catalog=preview('catalog',t('Spielekatalog','Game catalog'));
 const modal=document.createElement('dialog');
@@ -78,7 +78,7 @@ if(page==='index'){
   <a class="release" href="#demo"><i></i>Spielhafen 2.0 <span>·</span> ${t('Vorschau','Preview')} ↓</a>
   <h1>${t('Deine Gameserver.','Your game servers.')}<br><u>${t('Dein Heimathafen.','Your home port.')}</u></h1>
   <p>${t('Hoste eure Welten auf deiner Hardware. Verwalte Spielserver, Mods und Backups direkt im Browser.','Host your worlds on your hardware. Manage game servers, mods and backups right in your browser.')}</p>
-  <div class="actions">${link('install',t('1.25 installieren','Install 1.25')+' <span>↗</span>','btn')}<a class="btn alt" href="#spiele">${t('Spiele entdecken','Explore games')} ↓</a></div></div>
+  <div class="actions">${link('install',t('2.0 installieren','Install 2.0')+' <span>↗</span>','btn')}<a class="btn alt" href="#spiele">${t('Spiele entdecken','Explore games')} ↓</a></div></div>
   <div class="stage" id="demo"><div class="switcher">${screens.map(([,label],i)=>`<button aria-pressed="${!i}">${label}</button>`).join('')}</div>
   <div class="glass">${screens.map(([id,label],i)=>`<button class="shot" data-img="${id}" aria-label="${label} · ${t('Vergrößern','Enlarge')}" ${i?'hidden':''}><img src="v2-${id}${en?'-en':''}.jpg" width="1440" height="960" alt="${label}" fetchpriority="${i?'low':'high'}"></button>`).join('')}</div>
   <p class="note">Spielhafen 2.0 · ${t('In Entwicklung · Beispieldaten','In development · Sample data')}</p></div></section>
@@ -232,11 +232,11 @@ if(page==='faq'){
   main.className='wrap narrow';
   const faq=[
     [t('Was kostet Spielhafen?','How much does Spielhafen cost?'),t('Das Panel kannst du kostenlos selbst betreiben. Hardware, Strom, Spiele und optionale externe Dienste können Kosten verursachen.','The panel is free to self-host. Hardware, power, games and optional third-party services may cost money.')],
-    [t('Wo finde ich den Einrichtungscode?','Where is the setup code?'),t('Im Terminal des Installationsskripts oder im Panel-Container unter /data/SETUP-CODE.txt. Der Code gilt 15 Minuten. Starte bei einer noch leeren Installation den Panel-Container neu, um einen neuen Code zu erhalten. Teile ihn nicht.','In the installer terminal or /data/SETUP-CODE.txt inside the panel container. It expires after 15 minutes. Restart the unconfigured panel container for a new code. Keep it private.')],
+    [t('Wo finde ich den Einrichtungscode?','Where is the setup code?'),t('Im privaten Datenordner des Panels unter /data/setup-code.txt. Der Code gilt zehn Minuten. Öffne bei Ablauf die Einrichtung erneut und lies die aktuelle Datei. Teile den Code nicht.','In the private panel data directory at /data/setup-code.txt. The code lasts ten minutes. Reopen setup after expiry and read the updated file. Keep the code private.')],
     [t('Wie können Freunde beitreten?','How can friends join?'),t('Öffne die Serverdetails und prüfe Spieladresse und Port. Für Freunde außerhalb des Heimnetzes kannst du unter System → Netzwerk ein VPN oder einen passenden Tunnel wählen. Teile nur die Spieladresse, niemals den Panelzugang.','Check the game address and port in server details. For friends outside your LAN, choose a VPN or compatible tunnel in System → Network. Share only the game address, never panel access.')],
     [t('Wie sichere ich eine Installation?','How do I back up an installation?'),t('Sichere die Welten über „Meine Server“. Bewahre vor einem Umzug auch die Panel-Daten, Schlüssel und Spielvolumes auf. Stoppe vor dem Kopieren die Dienste und teste die Wiederherstellung getrennt.','Back up worlds under My servers. Before moving, also preserve panel data, keys and game volumes. Stop services before copying and test recovery separately.')],
     [t('Welche Systeme sind geprüft?','Which systems have been tested?'),t('Die Tests umfassen Docker Desktop mit Linux-Containern. Die vollständige Prüfung auf physischer NAS-Hardware und echte Spielbeitritte für alle Titel stehen noch aus. Experimentelle Einträge erfordern unter Umständen zusätzliche Schritte.','Testing includes Docker Desktop with Linux containers. Physical NAS testing and client joins for every title remain outstanding. Experimental entries may require additional steps.')],
-    [t('Wo finde ich meinen Discord-Bot?','Where can I find my Discord bot?'),t('In 1.25 findest du eigene GitHub-Projekte im Katalog unter „Software“. Die 2.0-Vorschau zeigt bereits eingebundene Projekte unter „Bots & Dienste“.','In 1.25, find GitHub projects under Software in the catalog. The 2.0 preview lists existing projects under Bots & services.')]
+    [t('Wo finde ich meinen Discord-Bot?','Where can I find my Discord bot?'),t('Unter „Bots & Dienste“ siehst du bereits eingebundene Projekte und ihren Ressourcenverbrauch.','Bots & services lists connected projects and their resource usage.')]
   ];
   main.innerHTML=intro('FAQ',t('Häufige Fragen','Frequently asked questions'),t('Kurze Antworten für den ersten Start.','Quick answers for getting started.'))+faq.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')+cta;
 }
