@@ -157,6 +157,23 @@ $env:PANEL_HTTPS_PORT = '3443'`:`export DOCKER_GID="$(stat -c %g /var/run/docker
   };
   $('#next').onclick=()=>{step++;draw()};
   $('#back').onclick=()=>{step--;draw()};
+  if(['linux','vps','casaos'].includes(os)){
+    const more=document.createElement('details');
+    more.innerHTML=`<summary>${nas?t('Alternativ: CasaOS App Store','Alternative: CasaOS App Store'):t('Manuelle Installation','Manual installation')}</summary>`;
+    while(area.firstChild)more.append(area.firstChild);
+    const quick=document.createElement('section');
+    const lan=nas;
+    quick.innerHTML=`<h3 tabindex="-1">${systems[os][0]} · ${t('Ein Befehl','One command')}</h3>
+      <p>${t('Im Terminal des Servers einfügen. Linux x86-64 mit Docker Engine, Buildx, curl und OpenSSL erforderlich. Der Build dauert einige Minuten. Docker-Zugriff gibt dem Panel Kontrolle über den Rechner.','Paste into the server terminal. Requires x86-64 Linux with Docker Engine, Buildx, curl and OpenSSL. Building takes several minutes. Docker access gives the panel control of the host.')}</p>
+      ${lan?`<p>${t('Nur im vertrauenswürdigen Heimnetz: öffnet Port 3443 an der privaten IP.','Trusted home networks only: binds port 3443 to the private IP.')}</p>`:''}
+      ${code('curl -fsSL https://unddasnoch.github.io/spielhafen-site/install.sh | sh -s -- '+(lan?'lan':'local'))}
+      <p>${t('Öffne die angezeigte Adresse, vergleiche den Zertifikat-Fingerabdruck und gib den privaten Setup-Code innerhalb von zehn Minuten ein.','Open the displayed address, compare the certificate fingerprint and enter the private setup code within ten minutes.')}</p>
+      ${lan?'':`<${vps?'div':'details'}>${vps?'':`<summary>${t('Zugriff von einem anderen PC','Access from another computer')}</summary>`}<p>${t('Für Fernzugriff auf deinem PC einen SSH-Tunnel öffnen und offen lassen. USER@HOST durch deinen SSH-Zugang ersetzen.','For remote access open an SSH tunnel on your computer and leave it running. Replace USER@HOST with your SSH login.')}</p>${code('ssh -N -L 127.0.0.1:3443:127.0.0.1:3443 USER@HOST')}</${vps?'div':'details'}>`}`;
+    area.append(quick,more);
+    scroll=false;
+    quick.querySelector('h3').focus({preventScroll:true});
+    area.scrollIntoView({block:'start'});
+  }
   draw();
 }
 main.onclick=async e=>{
