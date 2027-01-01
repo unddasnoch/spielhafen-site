@@ -13,7 +13,6 @@ if [ "${2:-}" = auto ]; then
   if [ "${1:-}" = lan ]; then
     command -v ip >/dev/null && command -v awk >/dev/null || need=yes
   fi
-  docker buildx version >/dev/null 2>&1 || need=yes
   if [ "$need" = yes ]; then
     command -v apt-get >/dev/null || fail 'Debian / Ubuntu mit APT erforderlich / required.'
     script=$(curl -qfsSL https://unddasnoch.github.io/spielhafen-site/prepare.sh) || fail 'Download prepare.sh'
@@ -57,13 +56,8 @@ check(){
   if printf '%s\n' "$containers" | grep -Fxq "$name"; then existing; fi
 }
 check
-rev=39465058209b6780d14dea3e4e17eb12683d1510
-echo 'Spielhafen 2.0 · Download & Build (mehrere Minuten / several minutes)…'
-curl -qfsS --retry 2 "https://codeload.github.com/unddasnoch/spielhafen/tar.gz/$rev" -o source.tgz
-echo '1761924a8139eb65665d265215f87f18d81adbe7b0b61dedd9e956e24b963b99  source.tgz' | sha256sum -c - >/dev/null
-tar xzf source.tgz
-cd "spielhafen-$rev"
-image=$(d build -q -f deploy/Dockerfile.v2 --target runtime .)
+image=ghcr.io/unddasnoch/spielhafen:2.0.0
+d pull "$image"
 check
 id=$(d run -d --name "$name" --restart unless-stopped --user 1000:1000 \
   --group-add "$(stat -c %g /var/run/docker.sock)" --read-only --cap-drop ALL \
