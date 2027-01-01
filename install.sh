@@ -56,7 +56,7 @@ check(){
   if printf '%s\n' "$containers" | grep -Fxq "$name"; then existing; fi
 }
 check
-image=ghcr.io/unddasnoch/spielhafen:2.1.0
+image=ghcr.io/unddasnoch/spielhafen:2.1.1
 d pull "$image"
 check
 lan_ip=
