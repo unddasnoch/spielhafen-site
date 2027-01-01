@@ -207,6 +207,45 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.65 Consolas,monospac
 .reel button[aria-pressed=true]{border-color:var(--mint)}
 .showcase .three>div{background:linear-gradient(145deg,#102439,#0a1221);border-radius:22px}
 .showcase .three small{font-size:24px;letter-spacing:-.04em}
+html:has(.tour){overflow-x:clip}
+body:has(.tour){overflow-x:clip;background:radial-gradient(ellipse 75% 540px at 50% 0,#163456,transparent),#060c17}
+.tour .feature>*{min-width:0;overflow-wrap:anywhere}
+.tour .intro{padding-bottom:32px}
+.tour .intro h1{background:linear-gradient(105deg,#fff 28%,#88ffdf 55%,#82bcff);background-clip:text;color:transparent}
+.jump{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:30px}
+.jump a{border:1px solid #ffffff20;background:#0d192bbf;padding:9px 15px;border-radius:30px;color:#c5d6ec;font-size:14px}
+.jump a:hover,.jump a:focus-visible{color:var(--mint);border-color:currentColor;translate:0 -3px}
+.tour .feature{--from:-30%;--turn:22deg;--light:#37e6c6;position:relative;isolation:isolate;perspective:1300px;padding:74px 0;margin:0;gap:7%;border-bottom:1px solid #ffffff10}
+.tour .feature:nth-child(odd){--from:30%;--turn:-22deg;--light:#8aaaff}
+.tour .feature:before{content:"";position:absolute;inset:0 40% 0 -4%;background:radial-gradient(ellipse,var(--light),transparent 68%);opacity:.2;z-index:-1;pointer-events:none}
+.tour .feature:nth-child(odd):before{inset:0 -4% 0 40%}
+.tour .shot{position:relative;flex-basis:56%;padding:6px;border-radius:19px;border:1px solid #ffffff47;background:linear-gradient(145deg,#ffffff30,#ffffff05);transform:rotateX(var(--pitch,0deg)) rotateY(var(--tilt,0deg));transition:transform .6s ease-out,box-shadow .45s}
+.tour .shot:hover{box-shadow:0 16px 70px #000a,0 0 32px #65cfff21}
+.tour .shot img{border-radius:13px}
+.tour .shot span{position:absolute;right:14px;bottom:14px;font-size:22px;border-radius:50%;background:#102539;border:1px solid #ffffff38;width:38px;line-height:36px}
+.tour .feature small{font:600 16px monospace;color:var(--light)}
+.tour small span{color:#93a6c1}
+.tour .feature strong{display:block;color:var(--light);font-size:14px;margin-top:24px}
+.tour .feature h2{font-size:clamp(34px,4.1vw,58px);overflow-wrap:anywhere}
+.tour .feature p{line-height:1.75}
+.tour .more{max-width:800px;margin:90px auto}
+.tour details[open]{border-color:#59bdb2}
+body:not(.still) .tour .ready:not(.in-view)>*{opacity:0}
+.tour .in-view .shot{animation:fly .95s cubic-bezier(.16,.76,.22,1) backwards}
+.tour .in-view .shot:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#ffffff29,transparent 65%);animation:glint 2.4s -.95s both}
+.tour .in-view div>*{animation:rise .65s ease-out .15s backwards}
+.tour .in-view h2{animation-delay:.24s}
+.tour .in-view p{animation-delay:.32s}
+.tour .in-view strong{animation-delay:.42s}
+@keyframes fly{from{opacity:0;transform:translate3d(var(--from),55px,-170px) rotateY(var(--turn)) rotateX(8deg)}65%{opacity:1}to{transform:translateZ(0)}}
+@media(max-width:720px){
+ .tour .feature{padding:40px 0;gap:25px}
+ .tour .feature:before,.tour .feature:nth-child(odd):before{inset:30% 0 -5%}
+ .tour .shot{flex:auto;width:100%}
+ .tour .jump a{font-size:12px;padding:7px 10px}
+ .tour .feature p{font-size:16px}
+ .tour .more{margin:50px auto}
+}
 @media(max-width:760px){
  dialog figure{overflow:auto}
  dialog figure img{min-width:860px}

@@ -37,7 +37,7 @@ function show(content){
 modal.onclick=e=>{if(e.target===modal)modal.close()};
 document.addEventListener('click',e=>{
   const shot=e.target.closest('[data-img]');
-  if(shot)show(`<figure>${shot.innerHTML}<figcaption>${shot.ariaLabel}</figcaption></figure>`);
+  if(shot)show(`<figure>${shot.querySelector('img').outerHTML}<figcaption>${shot.ariaLabel}</figcaption></figure>`);
   const card=e.target.closest('[data-game]');
   if(card)details(games.find(g=>g.id===card.dataset.game));
 });
@@ -144,7 +144,51 @@ if(page==='games'){
 if(page==='features'){
   main.className='wrap';
   main.innerHTML=intro('Spielhafen 2.0 / '+pages.features,t('Eure Welten im Blick.','Your worlds at a glance.'),t('Vorschau mit Beispieldaten. Klicke auf ein Bild, um es zu vergrößern.','Preview with sample data. Select an image to enlarge it.'))+
-  [[servers,t('Meine Server','My servers'),t('Sieh, wer online ist und wie viel Arbeitsspeicher jeder Server nutzt. Öffne Logs, starte einen Server neu oder sichere eine Welt vor dem Update.','Check player counts and memory use. Read logs, restart a server or back up a world before updating.')],[catalog,t('Spiele und Baupläne','Games and blueprints'),t('Wähle ein Spiel, passe die Regeln an und speichere deine Einstellungen als Entwurf. Passwörter gibst du beim Fortsetzen neu ein.','Pick a game, tune the rules and save your settings as a draft. Re-enter passwords when you resume.')],[preview('setup',t('Ersteinrichtung','First setup')),t('Zugriff und Netzwerk','Access and networking'),t('Beginne lokal. Später kannst du VPN oder Tunnel einrichten und Teammitgliedern einzelne Server zuweisen. Schütze dein Konto mit einem zweiten Faktor.','Start locally. Add a VPN or tunnel later, grant access per server and protect your account with a second factor.')]].map(([pic,h,p])=>`<section class="feature">${pic}<div><h2>${h}</h2><p>${p}</p></div></section>`).join('')+cta;
+  [
+    ['servers',t('Meine Server','My servers'),t('Wer ist gerade online? Wie viel RAM braucht Midgard? Vergleiche Spielerzahlen, CPU und Speicher direkt auf den Serverkarten. Auch die Spieladresse und die letzte Sicherung stehen dort.','Who is online? How much RAM does Midgard need? Compare player counts, CPU and storage on each server card, alongside the game address and last backup.'),t('Live-Status · Ressourcen · Spieler','Live status · Resources · Players')],
+    ['catalog',t('Spiele & Entwürfe','Games & drafts'),t('Wähle im Katalog eine Variante, gib deiner Welt einen Namen und passe die Regeln an. Speichere den Entwurf und mach später weiter. Passwörter bleiben außerhalb des Entwurfs.','Pick a variant, name your world and set the rules. Save a draft and come back later. Passwords stay out of drafts.'),t('Favoriten · Suche · Varianten','Favorites · Search · Variants')],
+    ['setup',t('Der erste Start','First launch'),t('Der Assistent führt dich vom privaten Einrichtungscode bis zur Systemprüfung. Du bestimmst, wie du das Panel nutzen möchtest. Bei einer Pause bleibt dein Fortschritt erhalten.','From the private setup code to the system check, the wizard guides you through your hosting choices and remembers where you left off.'),t('Konto · Betriebsmodus · Systemtest','Account · Hosting mode · System test')],
+    ['system',t('Weg & Zugriff','Network & access'),t('Im Heimnetz reicht die lokale Spieladresse. Für Freunde außerhalb kommen eine manuelle Portfreigabe oder ein optionaler Tunnel infrage. Der Zugang zur Verwaltung bleibt getrennt.','Use the local game address at home. For friends elsewhere, consider manual port forwarding or an optional tunnel. Panel access stays separate.'),t('Heimnetz · Router · playit.gg','LAN · Router · playit.gg')],
+    ['vault',t('Der Tresor','The vault'),t('Wähle Server und Zugang aus, um zu prüfen, ob ein Spielpasswort hinterlegt ist. So kannst du den Beitritt vorbereiten, ohne das Passwort im Klartext auf dem Bildschirm zu zeigen.','Select a server and access type to check whether a game password is stored. Prepare for players to join without displaying the password on screen.'),t('Spielpasswörter · Statusprüfung','Game passwords · Status check')],
+    ['database',t('Datenbanken','Databases'),t('Deine Datenbank hat ihren eigenen Platz im Panel. Prüfe etwa bei MariaDB den Speicherverbrauch und die Adresse, bevor du nach einem Verbindungsproblem im Spiel suchst.','Databases have their own space. Check the address and storage usage of a service like MariaDB when troubleshooting a game connection.'),t('Dienststatus · Adresse · Speicher','Service status · Address · Storage')],
+    ['software','Software',t('Behalte auch die Werkzeuge rund um deine Spielwelt im Blick. Die eigene Softwareansicht trennt sie von den Spielen und zeigt dir, welche Dienste gerade Ressourcen belegen.','Keep track of the tools that support your worlds. A dedicated software view separates them from games and shows which services are using resources.'),t('Dienste · CPU · Arbeitsspeicher','Services · CPU · Memory')]
+  ].map(([id,h,p,tags])=>`<section class="feature" id="${id}">${preview(id,h)}<div><h2>${h}</h2><p>${p}</p><strong>${tags}</strong></div></section>`).join('')+
+  `<section class="more"><small>${t('2.0 · In Entwicklung','2.0 · In development')}</small><h2>${t('Hinter den Kulissen','Behind the scenes')}</h2>${[
+    [t('Team & Rechte','Team & permissions'),t('Lade andere mit einem Einmalcode ein. Lege für einzelne Server und Hosts fest, wer nur mitliest und wer den Betrieb steuert. Geräte lassen sich einzeln abmelden.','Invite teammates with a single-use code. Give view or control rights per server and host. Revoke individual devices.')],
+    [t('Diagnose & Starthilfe','Diagnosis & recovery'),t('Bei einem belegten Port schlägt die Diagnose eine Alternative vor. Wiederholte Abstürze begrenzen weitere Startversuche. Der Diagnoseexport enthält keine Rohlogs.','Get an alternative when a port is busy. Repeated crashes limit further restarts. Diagnostic exports exclude raw logs.')],
+    [t('Backups & Rückkehr','Backups & rollback'),t('Im Prüfstand werden Sicherungen verschlüsselt und vor der Wiederherstellung geprüft. Ein Rückkehrpunkt schützt den vorherigen Stand.','In testing, backups are encrypted and verified before restoration. A rollback point preserves the previous state.')],
+    [t('Mehrere Hosts','Multiple hosts'),t('Ein optionaler Agent verbindet sich vom Host aus mit dem Panel. Aufträge sind an ein Ziel gebunden. Bei einem Verbindungsabbruch laufen lokale Dienste weiter.','An optional agent connects from the host to the panel. Jobs are bound to one target. Local services keep running if connectivity drops.')]
+  ].map(([h,p])=>`<details><summary>${h}</summary><p>${p}</p></details>`).join('')}</section>`+cta;
+}
+if(page==='features'){
+  main.classList.add('tour');
+  const chapters=[...main.querySelectorAll('.feature')];
+  $('.intro').insertAdjacentHTML('beforeend',`<div class="jump">${chapters.map(s=>`<a href="#${s.id}">${s.querySelector('h2').textContent}</a>`).join('')}</div>`);
+  const observer='IntersectionObserver' in window && new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(!entry.isIntersecting)continue;
+      entry.target.classList.add('in-view');
+      observer.unobserve(entry.target);
+    }
+  },{rootMargin:'0px 0px -8% 0px'});
+  chapters.forEach((section,i)=>{
+    const shot=section.querySelector('.shot');
+    const copy=section.querySelector('div');
+    copy.insertAdjacentHTML('afterbegin',`<small>0${i+1} <span>/ 0${chapters.length}</span></small>`);
+    shot.insertAdjacentHTML('beforeend',`<span aria-hidden="true">⤢</span>`);
+    if(observer){
+      section.classList.add('ready');
+      observer.observe(section);
+    }
+    section.addEventListener('focusin',()=>section.classList.add('in-view'));
+    shot.onpointermove=e=>{
+      if(e.pointerType!=='mouse'||document.body.classList.contains('still'))return;
+      const box=shot.getBoundingClientRect();
+      shot.style.setProperty('--tilt',`${(e.clientX-box.left)/box.width*7-3.5}deg`);
+      shot.style.setProperty('--pitch',`${3-(e.clientY-box.top)/box.height*6}deg`);
+    };
+    shot.onpointerleave=()=>{shot.style.removeProperty('--tilt');shot.style.removeProperty('--pitch')};
+  });
 }
 if(page==='faq'){
   main.className='wrap narrow';
