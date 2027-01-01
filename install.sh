@@ -5,6 +5,23 @@ umask 077
 fail(){ echo "$*" >&2; exit 1; }
 [ -t 1 ] || fail 'Open an interactive terminal / Bitte im Terminal starten.'
 [ "$(uname -sm)" = 'Linux x86_64' ] || fail 'Linux x86-64 required / erforderlich.'
+if [ "${2:-}" = auto ]; then
+  need=no
+  for cmd in openssl tar sha256sum docker; do
+    command -v "$cmd" >/dev/null || need=yes
+  done
+  if [ "${1:-}" = lan ]; then
+    command -v ip >/dev/null && command -v awk >/dev/null || need=yes
+  fi
+  docker buildx version >/dev/null 2>&1 || need=yes
+  if [ "$need" = yes ]; then
+    command -v apt-get >/dev/null || fail 'Debian / Ubuntu mit APT erforderlich / required.'
+    script=$(curl -qfsSL https://unddasnoch.github.io/spielhafen-site/prepare.sh) || fail 'Download prepare.sh'
+    [ -n "$script" ] || fail 'prepare.sh missing'
+    if [ "$(id -u)" = 0 ]; then apt-get update; else sudo apt-get update; fi
+    sh -ec "$script" </dev/null
+  fi
+fi
 [ -S /var/run/docker.sock ] || fail 'Install Docker Engine / Docker Engine installieren.'
 for cmd in curl openssl tar sha256sum docker; do
   command -v "$cmd" >/dev/null || fail "Installieren / install: $cmd"

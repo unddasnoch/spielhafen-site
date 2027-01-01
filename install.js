@@ -164,14 +164,11 @@ $env:PANEL_HTTPS_PORT = '3443'`:`export DOCKER_GID="$(stat -c %g /var/run/docker
     const quick=document.createElement('section');
     const lan=nas;
     quick.innerHTML=`<h3 tabindex="-1">${systems[os][0]} · Linux x86-64</h3>
-      <h4>1. ${t('Fehlende Pakete installieren','Install missing packages')}</h4>
-      <p>${t('Für Debian und Ubuntu mit APT, auch unter CasaOS. Prüft Docker und Buildx und installiert fehlende Werkzeuge. Fehlt Docker, wird der Dienst installiert und beim Booten gestartet. Wenn alles vorhanden ist, direkt zu Schritt 2.','For Debian and Ubuntu with APT, including CasaOS. Checks Docker and Buildx and installs missing tools. If Docker is missing, it is installed and enabled at boot. Already set up? Skip to step 2.')}</p>
-      <p>${t('Bei Bedarf wird für eine neue Docker-Installation die offizielle Docker-Paketquelle hinzugefügt.','For a new Docker installation, the official Docker repository is added if needed.')}</p>
-      ${code('(s=; [ "$(id -u)" = 0 ] || s=sudo; $s apt-get update && $s apt-get install -y --no-remove --no-upgrade curl ca-certificates && curl -fsSL https://unddasnoch.github.io/spielhafen-site/prepare.sh | sh)')}
-      <h4>2. ${t('Panel installieren','Install panel')}</h4>
-      <p>${t('Nach „Bereit“ im selben Terminal ausführen. Der Build dauert einige Minuten. Docker-Zugriff gibt dem Panel Kontrolle über den Rechner.','After “Ready”, run in the same terminal. Building takes several minutes. Docker access gives the panel control of the host.')}</p>
+      <h4>${t('Panel installieren','Install panel')}</h4>
+      <p>${t('Im Terminal des Servers einfügen. Fehlende Pakete werden auf Debian und Ubuntu mit APT automatisch installiert, bei Bedarf auch Docker mit offizieller Paketquelle und Autostart. Das dauert einige Minuten. Docker gibt dem Panel Kontrolle über den Rechner.','Paste into the server terminal. Missing packages are installed automatically on Debian and Ubuntu with APT, including Docker with its official repository and autostart if needed. Allow several minutes. Docker gives the panel control of the host.')}</p>
       ${lan?`<p>${t('Nur im vertrauenswürdigen Heimnetz: öffnet Port 3443 an der privaten IP.','Trusted home networks only: binds port 3443 to the private IP.')}</p>`:''}
-      ${code('curl -fsSL https://unddasnoch.github.io/spielhafen-site/install.sh | sh -s -- '+(lan?'lan':'local'))}
+      ${code('curl -fsSL https://unddasnoch.github.io/spielhafen-site/install.sh | sh -s -- '+(lan?'lan':'local')+' auto')}
+      <details><summary>${t('curl fehlt?','Missing curl?')}</summary><p>${t('Einmal ausführen, danach den Befehl oben wiederholen. Als root jeweils sudo weglassen.','Run once and retry the command above. As root, omit both sudo prefixes.')}</p>${code('sudo apt-get update && sudo apt-get install -y curl ca-certificates')}</details>
       <p>${t('Öffne die angezeigte Adresse, vergleiche den Zertifikat-Fingerabdruck und gib den privaten Setup-Code innerhalb von zehn Minuten ein.','Open the displayed address, compare the certificate fingerprint and enter the private setup code within ten minutes.')}</p>
       ${lan?'':`<${vps?'div':'details'}>${vps?'':`<summary>${t('Zugriff von einem anderen PC','Access from another computer')}</summary>`}<p>${t('Für Fernzugriff auf deinem PC einen SSH-Tunnel öffnen und offen lassen. USER@HOST durch deinen SSH-Zugang ersetzen.','For remote access open an SSH tunnel on your computer and leave it running. Replace USER@HOST with your SSH login.')}</p>${code('ssh -N -L 127.0.0.1:3443:127.0.0.1:3443 USER@HOST')}</${vps?'div':'details'}>`}`;
     area.append(quick,more);
