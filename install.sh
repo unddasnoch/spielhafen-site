@@ -59,10 +59,12 @@ check
 image=ghcr.io/unddasnoch/spielhafen:2.0.0
 d pull "$image"
 check
+lan_ip=
+if [ "${1:-local}" = lan ]; then lan_ip=$ip; fi
 id=$(d run -d --name "$name" --restart unless-stopped --user 1000:1000 \
   --group-add "$(stat -c %g /var/run/docker.sock)" --read-only --cap-drop ALL \
   --security-opt no-new-privileges:true -p "$ip:3443:3000" \
-  -e PANEL_PREVIEW=1 -e PANEL_ORIGIN="$url" \
+  -e PANEL_PREVIEW=1 -e PANEL_ORIGIN="$url" -e GAME_LAN_IP="$lan_ip" \
   -v "${name}_data:/data" -v "${name}_keys:/keys" \
   --mount type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock "$image")
 i=0
