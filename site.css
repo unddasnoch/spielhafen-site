@@ -233,7 +233,23 @@ body:has(.tour){overflow-x:clip;background:radial-gradient(ellipse 75% 540px at 
 body:not(.still) .tour .ready:not(.in-view)>*{opacity:0}
 .tour .in-view .shot{animation:fly .95s cubic-bezier(.16,.76,.22,1) backwards}
 .tour .in-view .shot:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#ffffff29,transparent 65%);animation:glint 2.4s -.95s both}
-.tour .in-view div>*{animation:rise .65s ease-out .15s backwards}
+.tour .in-view>div:not(.fan)>*{animation:rise .65s ease-out .15s backwards}
+.tour .fan{flex:0 0 56%;text-align:center;container-type:inline-size}
+.deck{display:flex;justify-content:center;align-items:center;padding:8% 0 10%;isolation:isolate}
+.deck article{width:33%;margin:0 -3%;aspect-ratio:.77;border-radius:4cqw;border:1px solid #ffffff47;box-shadow:0 16px 38px #02061799;color:white;display:grid;grid-template-rows:55% auto auto;align-content:center;justify-items:center;overflow:hidden;background:linear-gradient(155deg,#6474ff,#353093);transform-origin:50% 100%;transform:rotate(var(--angle));transition:transform .45s}
+.deck article:first-child{--angle:-15deg}
+.deck article:nth-child(2){--angle:0deg;z-index:1;background:linear-gradient(150deg,#254467,#0d1b32);color:#85daff;translate:0 -8%}
+.deck article:last-child{--angle:15deg;background:linear-gradient(#143044,#141823)}
+.deck article:hover{z-index:2;transform:translateY(-8%) rotate(0) scale(1.05)}
+.deck svg{width:41%;align-self:center}
+.deck article img{height:100%;width:100%;object-fit:cover;mask-image:linear-gradient(black 68%,transparent)}
+.deck b{font-size:4.4cqw;letter-spacing:-.045em;color:white}
+.deck em{font-size:2.55cqw;color:#e3edff;margin:0}
+.in-view .deck article{animation:deal .95s cubic-bezier(.18,.84,.29,1.12) backwards}
+@keyframes deal{from{opacity:0;transform:translateY(45%) rotate(0) scale(.65)}}
+.tour .fan .peek{display:inline-flex;width:auto;padding:8px 18px;border-radius:30px}
+.tour .peek img{display:none}
+.tour .peek span{position:static;background:none;border:0;width:auto;font-size:14px;line-height:24px}
 .tour .in-view h2{animation-delay:.24s}
 .tour .in-view p{animation-delay:.32s}
 .tour .in-view strong{animation-delay:.42s}

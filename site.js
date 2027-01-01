@@ -177,7 +177,7 @@ if(page==='features'){
     ['system',t('Weg & Zugriff','Network & access'),t('Im Heimnetz reicht die lokale Spieladresse. Für Freunde außerhalb kommen eine manuelle Portfreigabe oder ein optionaler Tunnel infrage. Der Zugang zur Verwaltung bleibt getrennt.','Use the local game address at home. For friends elsewhere, consider manual port forwarding or an optional tunnel. Panel access stays separate.'),t('Heimnetz · Router · playit.gg','LAN · Router · playit.gg')],
     ['vault',t('Der Tresor','The vault'),t('Wähle Server und Zugang aus, um zu prüfen, ob ein Spielpasswort hinterlegt ist. So kannst du den Beitritt vorbereiten, ohne das Passwort im Klartext auf dem Bildschirm zu zeigen.','Select a server and access type to check whether a game password is stored. Prepare for players to join without displaying the password on screen.'),t('Spielpasswörter · Statusprüfung','Game passwords · Status check')],
     ['database',t('Datenbanken','Databases'),t('Deine Datenbank hat ihren eigenen Platz im Panel. Prüfe etwa bei MariaDB den Speicherverbrauch und die Adresse, bevor du nach einem Verbindungsproblem im Spiel suchst.','Databases have their own space. Check the address and storage usage of a service like MariaDB when troubleshooting a game connection.'),t('Dienststatus · Adresse · Speicher','Service status · Address · Storage')],
-    ['software',t('Eigene Apps','My apps'),t('Läuft euer Discord-Bot noch? Wie viel Arbeitsspeicher braucht eure Community-Website? Hier siehst du die Apps, die du neben deinen Spielservern betreibst, mit ihrem Status und Ressourcenverbrauch.','Is your Discord bot running? How much memory does your community website use? Check the status and resource usage of apps hosted alongside your game servers.'),t('App-Status · CPU · Arbeitsspeicher','App status · CPU · Memory')]
+    ['software',t('Bots & Dienste','Bots & services'),t('Euer Discord-Bot kündigt den nächsten Spieleabend an. Ein Java-Dienst führt die Rangliste. In Spielhafen siehst du, ob beide laufen und wie viel Speicher sie neben eurem Valheim-Server brauchen.','Your Discord bot announces game night. A Java service tracks the leaderboard. See whether both are running and how much memory they use alongside your Valheim server.'),t('Selbst gehostet auf deinem Server','Self-hosted on your server')]
   ].map(([id,h,p,tags])=>`<section class="feature" id="${id}">${preview(id,h)}<div><h2>${h}</h2><p>${p}</p><strong>${tags}</strong></div></section>`).join('')+
   `<section class="more"><small>${t('2.0 · In Entwicklung','2.0 · In development')}</small><h2>${t('Hinter den Kulissen','Behind the scenes')}</h2>${[
     [t('Team & Rechte','Team & permissions'),t('Lade andere mit einem Einmalcode ein. Lege für einzelne Server und Hosts fest, wer nur mitliest und wer den Betrieb steuert. Geräte lassen sich einzeln abmelden.','Invite teammates with a single-use code. Give view or control rights per server and host. Revoke individual devices.')],
@@ -202,6 +202,18 @@ if(page==='features'){
     const copy=section.querySelector('div');
     copy.insertAdjacentHTML('afterbegin',`<small>0${i+1} <span>/ 0${chapters.length}</span></small>`);
     shot.insertAdjacentHTML('beforeend',`<span aria-hidden="true">⤢</span>`);
+    if(section.id==='software'){
+      const fan=document.createElement('div');
+      fan.className='fan';
+      fan.innerHTML=`<div class="deck">
+        <article><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M12 14Q20 9 25 9L28 15H36L39 9Q47 9 52 14Q61 28 60 45Q53 51 44 54L39 47Q44 46 48 42Q32 49 16 42Q20 46 25 47L20 54Q11 51 4 45Q3 28 12 14"/><g fill="#5865f2"><ellipse cx="22" cy="33" rx="5" ry="6"/><ellipse cx="42" cy="33" rx="5" ry="6"/></g></svg><b>Discord</b><em>${t('Event-Bot','Event bot')}</em></article>
+        <article><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path stroke="#ff925d" d="M28 26C11 13 43 12 33 2M36 26C26 18 42 17 42 11"/><path d="M12 33Q31 39 48 33L44 46Q31 54 17 46ZM48 34C62 30 55 44 47 44M9 52Q30 60 53 52M19 60H43"/></svg><b>Java</b><em>${t('Rangliste','Leaderboard')}</em></article>
+        <article><img src="games/valheim.jpeg" alt=""><b>Valheim</b><em>${t('Spielserver','Game server')}</em></article></div>`;
+      shot.before(fan);
+      fan.append(shot);
+      shot.classList.add('peek');
+      shot.querySelector('span').textContent=t('Panel ansehen ⤢','View panel ⤢');
+    }
     if(observer){
       section.classList.add('ready');
       observer.observe(section);
@@ -224,7 +236,7 @@ if(page==='faq'){
     [t('Wie können Freunde beitreten?','How can friends join?'),t('Öffne die Serverdetails und prüfe Spieladresse und Port. Für Freunde außerhalb des Heimnetzes kannst du unter System → Netzwerk ein VPN oder einen passenden Tunnel wählen. Teile nur die Spieladresse, niemals den Panelzugang.','Check the game address and port in server details. For friends outside your LAN, choose a VPN or compatible tunnel in System → Network. Share only the game address, never panel access.')],
     [t('Wie sichere ich eine Installation?','How do I back up an installation?'),t('Sichere die Welten über „Meine Server“. Bewahre vor einem Umzug auch die Panel-Daten, Schlüssel und Spielvolumes auf. Stoppe vor dem Kopieren die Dienste und teste die Wiederherstellung getrennt.','Back up worlds under My servers. Before moving, also preserve panel data, keys and game volumes. Stop services before copying and test recovery separately.')],
     [t('Welche Systeme sind geprüft?','Which systems have been tested?'),t('Die Tests umfassen Docker Desktop mit Linux-Containern. Die vollständige Prüfung auf physischer NAS-Hardware und echte Spielbeitritte für alle Titel stehen noch aus. Experimentelle Einträge erfordern unter Umständen zusätzliche Schritte.','Testing includes Docker Desktop with Linux containers. Physical NAS testing and client joins for every title remain outstanding. Experimental entries may require additional steps.')],
-    [t('Kann ich eigene Apps betreiben?','Can I host my own apps?'),t('In 1.25 findest du eigene GitHub-Projekte im Katalog unter „Software“. Die 2.0-Vorschau zeigt vorhandene Apps wie Discord-Bots und Community-Websites unter „Eigene Apps“.','In 1.25, find GitHub projects under Software in the catalog. The 2.0 preview lists existing apps such as Discord bots and community websites under My apps.')]
+    [t('Wo finde ich meinen Discord-Bot?','Where can I find my Discord bot?'),t('In 1.25 findest du eigene GitHub-Projekte im Katalog unter „Software“. Die 2.0-Vorschau zeigt bereits eingebundene Projekte unter „Bots & Dienste“.','In 1.25, find GitHub projects under Software in the catalog. The 2.0 preview lists existing projects under Bots & services.')]
   ];
   main.innerHTML=intro('FAQ',t('Häufige Fragen','Frequently asked questions'),t('Kurze Antworten für den ersten Start.','Quick answers for getting started.'))+faq.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')+cta;
 }
