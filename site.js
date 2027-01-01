@@ -75,7 +75,7 @@ if(page==='index'){
   const featured=['valheim','minecraft','palworld','cs2','terraria','rust','factorio','satisfactory'];
   const picks=[...featured.map(id=>games.find(g=>g.id===id)),...games.filter(g=>![...featured,'dune-awakening','space-engineers'].includes(g.id))];
   main.innerHTML=`<section class="hero">${wave}<div class="sky"></div><div class="heroText">
-  <a class="release" href="https://github.com/unddasnoch/spielhafen/releases/tag/v2.0.0"><i></i>Spielhafen 2.0.0 <span>·</span> Release ↗</a>
+  <a class="release" href="https://github.com/unddasnoch/spielhafen/releases/tag/v${release.version}"><i></i>Spielhafen ${release.version} <span>·</span> Release ↗</a>
   <h1>${t('Deine Gameserver.','Your game servers.')}<br><u>${t('Dein Heimathafen.','Your home port.')}</u></h1>
   <p>${t('Hoste eure Welten auf deiner Hardware. Verwalte Spielserver, Mods und Backups direkt im Browser.','Host your worlds on your hardware. Manage game servers, mods and backups right in your browser.')}</p>
   <div class="actions">${link('install',t('2.0 installieren','Install 2.0')+' <span>↗</span>','btn')}<a class="btn alt" href="#spiele">${t('Spiele entdecken','Explore games')} ↓</a></div></div>

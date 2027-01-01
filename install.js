@@ -12,7 +12,9 @@ const initial=location.hash.replace(/^#install-?/,'').split('-')[0];
 let os=['debian','ubuntu'].includes(initial)?'linux':Object.hasOwn(systems,initial)?initial:'';
 const code=text=>`<div class="snippet"><pre>${text.replaceAll('&','&amp;').replaceAll('<','&lt;')}</pre><button class="copy">${t('Kopieren','Copy')}</button></div>`;
 main.className='wrap onboard';
-main.innerHTML=intro('Spielhafen 2.0.0 · Docker',t('Dein Panel. Dein Start.','Your panel. Your way.'),t('Installiere das Panel mit neuen Datenordnern. Deine bisherigen Server und Welten bleiben getrennt. Der Katalog speichert Entwürfe. Die allgemeine Spielinstallation ist noch in Arbeit.','Install the panel with new data directories. Keep existing servers and worlds separate. The catalog saves drafts. General game installation is still in development.'))+
+main.innerHTML=intro(`Spielhafen ${release.version} · Docker`,t('Dein Panel. Dein Start.','Your panel. Your way.'),t('Installiere das Panel mit neuen Datenordnern. Deine bisherigen Server und Welten bleiben getrennt. Der Katalog speichert Entwürfe. Die allgemeine Spielinstallation ist noch in Arbeit.','Install the panel with new data directories. Keep existing servers and worlds separate. The catalog saves drafts. General game installation is still in development.'))+
+`<details><summary>${t('Schon auf 2.0? So aktualisierst du das Panel','Already using 2.0? Update the panel')}</summary>
+<p>${t('Stoppe das Panel und sichere Daten und Schlüssel getrennt. Ändere in deiner bisherigen Containerkonfiguration nur das Image. Behalte beide Speicherorte, Adresse und Port bei. Starte den Container mit der neuen Konfiguration und prüfe Zertifikat und Anmeldung. Falls die Ersteinrichtung erscheint, stoppe und prüfe die Speicherorte.','Stop the panel and back up data and keys separately. Change only the image in your existing container configuration. Keep both storage locations, address and port. Start with the new configuration and verify the certificate and login. If first setup appears, stop and check the mounts.')}</p>${code(image)}</details>`+
 `<section class="budget"><small>${t('Nur das Panel · empfohlene Reserve','Panel only · suggested allocation')}</small>
 <div class="specs"><div><b>1 vCPU</b>Linux · x86-64</div><div><b>256 MiB</b>RAM</div><div><b>1 GB</b>${t('freier Speicher','free disk space')}</div></div>
 <p>${t('Spielserver brauchen zusätzlich RAM, CPU und Platz für Welten und Backups. Plane das dort ein, wo sie laufen. Läuft ein Spiel auf einem anderen Rechner, braucht es dort die Ressourcen.','Game servers need extra RAM, CPU and space for worlds and backups. Budget for those on the machine running the game, even if it’s a different computer.')}</p>
@@ -43,7 +45,7 @@ function unraid(){
   <Support>${repo}/issues</Support>
   <TemplateURL>https://raw.githubusercontent.com/unddasnoch/spielhafen/main/templates/Spielhafen.xml</TemplateURL>
   <Category>GameServers:</Category>
-  <Overview>Self-hosted Spielhafen 2.0 panel for a new installation. Open WebUI and read the private code in appdata/spielhafen-v2/data/setup-code.txt. Game catalog supports drafts. Requires a private default IPv4 route and free port 3443.</Overview>
+  <Overview>Self-hosted Spielhafen ${release.version} panel for a new installation. Open WebUI and read the private code in appdata/spielhafen-v2/data/setup-code.txt. Game catalog supports drafts. Requires a private default IPv4 route and free port 3443.</Overview>
   <Requires>Linux amd64, host network and Docker socket access (full host control). Use dedicated empty directories. Do not mount 1.x data.</Requires>
   <WebUI>https://[IP]:3443/</WebUI><Icon>https://unddasnoch.github.io/spielhafen-site/mark.svg</Icon>
   <ExtraParams>${params}</ExtraParams>

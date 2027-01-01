@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Container version="2">
-  <Name>Spielhafen-v2</Name><Repository>ghcr.io/unddasnoch/spielhafen:2.0.0</Repository><Network>host</Network>
+  <Name>Spielhafen-v2</Name><Repository>ghcr.io/unddasnoch/spielhafen:2.1.0</Repository><Network>host</Network>
   <Privileged>false</Privileged><Project>https://github.com/unddasnoch/spielhafen</Project>
   <Support>https://github.com/unddasnoch/spielhafen/issues</Support>
   <TemplateURL>https://raw.githubusercontent.com/unddasnoch/spielhafen/main/templates/Spielhafen.xml</TemplateURL>
   <Category>GameServers:</Category>
-  <Overview>Self-hosted Spielhafen 2.0 panel for a new installation. Open WebUI and read the private code in appdata/spielhafen-v2/data/setup-code.txt. Game catalog supports drafts. Requires a private default IPv4 route and free port 3443.</Overview>
+  <Overview>Self-hosted Spielhafen 2.1.0 panel for a new installation. Open WebUI and read the private code in appdata/spielhafen-v2/data/setup-code.txt. Game catalog supports drafts. Requires a private default IPv4 route and free port 3443.</Overview>
   <Requires>Linux amd64, host network and Docker socket access (full host control). Use dedicated empty directories. Do not mount 1.x data.</Requires>
   <WebUI>https://[IP]:3443/</WebUI><Icon>https://unddasnoch.github.io/spielhafen-site/mark.svg</Icon>
   <ExtraParams>--user=0:0 --cap-drop=ALL --cap-add=CHOWN --cap-add=FOWNER --cap-add=SETUID --cap-add=SETGID --read-only --security-opt=no-new-privileges:true</ExtraParams>

@@ -56,7 +56,7 @@ check(){
   if printf '%s\n' "$containers" | grep -Fxq "$name"; then existing; fi
 }
 check
-image=ghcr.io/unddasnoch/spielhafen:2.0.0
+image=ghcr.io/unddasnoch/spielhafen:2.1.0
 d pull "$image"
 check
 lan_ip=
@@ -79,7 +79,7 @@ until d cp "$id:/keys/panel.crt" - 2>/dev/null | tar xOf - >"$tmp/cert" 2>/dev/n
 done
 code=$(d cp "$id:/data/setup-code.txt" - | tar xOf -)
 [ "${#code}" = 64 ] || fail 'Setup-Code fehlt / missing'
-echo "Spielhafen 2.0 · $url"
+echo "Spielhafen 2.1 · $url"
 openssl x509 -in "$tmp/cert" -noout -fingerprint -sha256
 printf 'Setup-Code (10 min, privat / private): %s\n' "$code"
 }
