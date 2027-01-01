@@ -68,11 +68,12 @@ function details(g){
 const cta=`<section class="cta"><h2>${t('Bereit für die erste Welt?','Ready for your first world?')}</h2>${install}</section>`;
 if(page==='index'){
   document.body.classList.add('showcase');
-  const screens=[['servers',t('Meine Server','My servers')],['catalog',t('Katalog','Catalog')],['setup',t('Einrichtung','Setup')]];
+  const screens=[['servers',t('Meine Server','My servers')],['catalog',t('Katalog','Catalog')],['setup',t('Einfache Einrichtung','Easy setup')]];
   const wave=`<svg class="wave" viewBox="0 0 1600 640" preserveAspectRatio="none" aria-hidden="true">
   <defs><linearGradient id="tint"><stop stop-color="#4ef4cc"/><stop offset=".38" stop-color="#40cfff"/><stop offset=".67" stop-color="#508aff"/><stop offset="1" stop-color="#ae7cff"/></linearGradient></defs>
   ${[0,1].map(k=>`<g stroke="url(#tint)" fill="none">${Array.from({length:34},(_,i)=>`<path opacity="${.1+i*.012}" d="M-30 ${95+i*7+k*95} C285 ${580-i*11} 370 ${310+i*9} 800 520 S1310 ${40+i*12} 1630 ${258-i*5+k*120}"/>`).join('')}</g>`).join('')}</svg>`;
-  const picks=['minecraft','valheim','palworld','cs2','terraria','rust','factorio','satisfactory'].map(id=>games.find(g=>g.id===id));
+  const featured=['valheim','minecraft','palworld','cs2','terraria','rust','factorio','satisfactory'];
+  const picks=[...featured.map(id=>games.find(g=>g.id===id)),...games.filter(g=>![...featured,'dune-awakening','space-engineers'].includes(g.id))];
   main.innerHTML=`<section class="hero">${wave}<div class="sky"></div><div class="heroText">
   <a class="release" href="#demo"><i></i>Spielhafen 2.0 <span>·</span> ${t('Vorschau','Preview')} ↓</a>
   <h1>${t('Deine Gameserver.','Your game servers.')}<br><u>${t('Dein Heimathafen.','Your home port.')}</u></h1>
@@ -82,8 +83,10 @@ if(page==='index'){
   <div class="glass">${screens.map(([id,label],i)=>`<button class="shot" data-img="${id}" aria-label="${label} · ${t('Vergrößern','Enlarge')}" ${i?'hidden':''}><img src="v2-${id}${en?'-en':''}.jpg" width="1440" height="960" alt="${label}" fetchpriority="${i?'low':'high'}"></button>`).join('')}</div>
   <p class="note">Spielhafen 2.0 · ${t('In Entwicklung · Beispieldaten','In development · Sample data')}</p></div></section>
   <section class="wrap block" id="spiele"><small>${t('Spielekatalog','Game catalog')} / ${games.length}</small>
-  <div class="line"><h2>${t('Was spielt ihr heute?','What are you playing today?')}</h2>${link('games',t('Alle Spiele','All games')+' →')}</div>
-  <div class="spotlight"></div><div class="reel">${picks.map(g=>`<button aria-label="${g.name}"><img loading="lazy" src="games/${g.image}" alt=""></button>`).join('')}</div></section>
+  <div class="line"><h2>${t('Games im Angebot','Featured games')}</h2>${link('games',t('Alle Spiele','All games')+' →')}</div>
+  <div class="carousel"><div class="spotlight"></div>
+  <div class="playback"><button aria-label="${t('Vorheriges Spiel','Previous game')}">←</button><button id="autoplay"></button><button aria-label="${t('Nächstes Spiel','Next game')}">→</button></div>
+  <div class="reel">${picks.map(g=>`<button aria-label="${g.name}"><img loading="lazy" src="games/${g.image}" alt=""></button>`).join('')}</div></div></section>
   <section class="wrap block" id="panel"><small>${t('So geht’s','How it works')}</small><h2>${t('Vom Rechner zur Spielwelt','From computer to game world')}</h2>
   <div class="three">${[[t('Panel installieren','Install the panel'),t('Wähle dein System und folge der Anleitung für Docker.','Choose your system and follow the Docker guide.')],[t('Spiel wählen','Pick a game'),t('Lege Servername, Spielerzahl und passende Regeln fest.','Pick a server name, player limit and rules.')],[t('Freunde einladen','Invite friends'),t('Starte den Server und teile die Spieladresse mit deiner Gruppe.','Start the server and share its game address with your group.')]].map(([h,p],i)=>`<div><small>0${i+1}</small><h3>${h}</h3><p>${p}</p></div>`).join('')}</div>${link('features',t('Das Panel ansehen','See the panel')+' →')}</section>${cta}`;
   const stage=$('.stage');
@@ -93,12 +96,35 @@ if(page==='index'){
     stage.querySelectorAll('.shot').forEach((shot,j)=>shot.hidden=i!==j);
   });
   const thumbs=[...document.querySelectorAll('.reel button')];
-  thumbs.forEach((thumb,i)=>thumb.onclick=()=>{
+  const reel=$('.reel'),pause=$('#autoplay'),reduced=()=>document.body.classList.contains('still');
+  let current=0,timer,paused=false;
+  function schedule(){
+    clearTimeout(timer);
+    pause.disabled=reduced();
+    pause.textContent=paused||reduced()?'▶':'Ⅱ';
+    pause.setAttribute('aria-label',paused||reduced()?t('Automatisch wechseln','Play slideshow'):t('Pausieren','Pause'));
+    if(!paused&&!reduced()&&!document.hidden&&!modal.open&&!$('.spotlight').matches(':focus-within')){
+      timer=setTimeout(()=>selectGame(current+1),5000);
+    }
+  }
+  function selectGame(index){
+    const i=current=(index+picks.length)%picks.length;
     const g=picks[i];
     thumbs.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
-    $('.spotlight').innerHTML=`<img src="games/${g.image}" alt=""><div aria-live="polite"><small>0${i+1} / 08 · ${categories[category(g.id)]}</small><h3>${g.name}</h3><button class="btn alt" data-game="${g.id}">${t('Anforderungen','Requirements')} ↗</button></div>`;
-  });
-  thumbs[1].click();
+    reel.scrollTo({left:thumbs[i].offsetLeft-(reel.clientWidth-thumbs[i].offsetWidth)/2,behavior:reduced()||i===0?'instant':'smooth'});
+    $('.spotlight').innerHTML=`<img src="games/${g.image}" alt=""><div><small>${String(i+1).padStart(2,'0')} / ${picks.length} · ${categories[category(g.id)]}</small><h3>${g.name}</h3><button class="btn alt" data-game="${g.id}">${t('Anforderungen','Requirements')} ↗</button></div>`;
+    schedule();
+  }
+  thumbs.forEach((thumb,i)=>thumb.onclick=()=>selectGame(i));
+  pause.previousElementSibling.onclick=()=>selectGame(current-1);
+  pause.nextElementSibling.onclick=()=>selectGame(current+1);
+  pause.onclick=()=>{paused=!paused;schedule()};
+  $('#motion').addEventListener('click',schedule);
+  document.addEventListener('visibilitychange',schedule);
+  modal.addEventListener('close',schedule);
+  $('.carousel').onfocusin=schedule;
+  $('.carousel').onfocusout=()=>queueMicrotask(schedule);
+  selectGame(0);
   const fine=matchMedia('(hover:hover) and (pointer:fine)');
   $('.hero').onpointermove=e=>{
     if(!fine.matches||document.body.classList.contains('still'))return;
@@ -147,11 +173,11 @@ if(page==='features'){
   [
     ['servers',t('Meine Server','My servers'),t('Wer ist gerade online? Wie viel RAM braucht Midgard? Vergleiche Spielerzahlen, CPU und Speicher direkt auf den Serverkarten. Auch die Spieladresse und die letzte Sicherung stehen dort.','Who is online? How much RAM does Midgard need? Compare player counts, CPU and storage on each server card, alongside the game address and last backup.'),t('Live-Status · Ressourcen · Spieler','Live status · Resources · Players')],
     ['catalog',t('Spiele & Entwürfe','Games & drafts'),t('Wähle im Katalog eine Variante, gib deiner Welt einen Namen und passe die Regeln an. Speichere den Entwurf und mach später weiter. Passwörter bleiben außerhalb des Entwurfs.','Pick a variant, name your world and set the rules. Save a draft and come back later. Passwords stay out of drafts.'),t('Favoriten · Suche · Varianten','Favorites · Search · Variants')],
-    ['setup',t('Der erste Start','First launch'),t('Der Assistent führt dich vom privaten Einrichtungscode bis zur Systemprüfung. Du bestimmst, wie du das Panel nutzen möchtest. Bei einer Pause bleibt dein Fortschritt erhalten.','From the private setup code to the system check, the wizard guides you through your hosting choices and remembers where you left off.'),t('Konto · Betriebsmodus · Systemtest','Account · Hosting mode · System test')],
+    ['setup',t('Einfache Einrichtung','Easy setup'),t('Der Assistent führt dich vom privaten Einrichtungscode bis zur Systemprüfung. Du bestimmst, wie du das Panel nutzen möchtest. Bei einer Pause bleibt dein Fortschritt erhalten.','From the private setup code to the system check, the wizard guides you through your hosting choices and remembers where you left off.'),t('Konto · Betriebsmodus · Systemtest','Account · Hosting mode · System test')],
     ['system',t('Weg & Zugriff','Network & access'),t('Im Heimnetz reicht die lokale Spieladresse. Für Freunde außerhalb kommen eine manuelle Portfreigabe oder ein optionaler Tunnel infrage. Der Zugang zur Verwaltung bleibt getrennt.','Use the local game address at home. For friends elsewhere, consider manual port forwarding or an optional tunnel. Panel access stays separate.'),t('Heimnetz · Router · playit.gg','LAN · Router · playit.gg')],
     ['vault',t('Der Tresor','The vault'),t('Wähle Server und Zugang aus, um zu prüfen, ob ein Spielpasswort hinterlegt ist. So kannst du den Beitritt vorbereiten, ohne das Passwort im Klartext auf dem Bildschirm zu zeigen.','Select a server and access type to check whether a game password is stored. Prepare for players to join without displaying the password on screen.'),t('Spielpasswörter · Statusprüfung','Game passwords · Status check')],
     ['database',t('Datenbanken','Databases'),t('Deine Datenbank hat ihren eigenen Platz im Panel. Prüfe etwa bei MariaDB den Speicherverbrauch und die Adresse, bevor du nach einem Verbindungsproblem im Spiel suchst.','Databases have their own space. Check the address and storage usage of a service like MariaDB when troubleshooting a game connection.'),t('Dienststatus · Adresse · Speicher','Service status · Address · Storage')],
-    ['software','Software',t('Behalte auch die Werkzeuge rund um deine Spielwelt im Blick. Die eigene Softwareansicht trennt sie von den Spielen und zeigt dir, welche Dienste gerade Ressourcen belegen.','Keep track of the tools that support your worlds. A dedicated software view separates them from games and shows which services are using resources.'),t('Dienste · CPU · Arbeitsspeicher','Services · CPU · Memory')]
+    ['software',t('Eigene Apps','My apps'),t('Läuft euer Discord-Bot noch? Wie viel Arbeitsspeicher braucht eure Community-Website? Hier siehst du die Apps, die du neben deinen Spielservern betreibst, mit ihrem Status und Ressourcenverbrauch.','Is your Discord bot running? How much memory does your community website use? Check the status and resource usage of apps hosted alongside your game servers.'),t('App-Status · CPU · Arbeitsspeicher','App status · CPU · Memory')]
   ].map(([id,h,p,tags])=>`<section class="feature" id="${id}">${preview(id,h)}<div><h2>${h}</h2><p>${p}</p><strong>${tags}</strong></div></section>`).join('')+
   `<section class="more"><small>${t('2.0 · In Entwicklung','2.0 · In development')}</small><h2>${t('Hinter den Kulissen','Behind the scenes')}</h2>${[
     [t('Team & Rechte','Team & permissions'),t('Lade andere mit einem Einmalcode ein. Lege für einzelne Server und Hosts fest, wer nur mitliest und wer den Betrieb steuert. Geräte lassen sich einzeln abmelden.','Invite teammates with a single-use code. Give view or control rights per server and host. Revoke individual devices.')],
@@ -198,7 +224,7 @@ if(page==='faq'){
     [t('Wie können Freunde beitreten?','How can friends join?'),t('Öffne die Serverdetails und prüfe Spieladresse und Port. Für Freunde außerhalb des Heimnetzes kannst du unter System → Netzwerk ein VPN oder einen passenden Tunnel wählen. Teile nur die Spieladresse, niemals den Panelzugang.','Check the game address and port in server details. For friends outside your LAN, choose a VPN or compatible tunnel in System → Network. Share only the game address, never panel access.')],
     [t('Wie sichere ich eine Installation?','How do I back up an installation?'),t('Sichere die Welten über „Meine Server“. Bewahre vor einem Umzug auch die Panel-Daten, Schlüssel und Spielvolumes auf. Stoppe vor dem Kopieren die Dienste und teste die Wiederherstellung getrennt.','Back up worlds under My servers. Before moving, also preserve panel data, keys and game volumes. Stop services before copying and test recovery separately.')],
     [t('Welche Systeme sind geprüft?','Which systems have been tested?'),t('Die Tests umfassen Docker Desktop mit Linux-Containern. Die vollständige Prüfung auf physischer NAS-Hardware und echte Spielbeitritte für alle Titel stehen noch aus. Experimentelle Einträge erfordern unter Umständen zusätzliche Schritte.','Testing includes Docker Desktop with Linux containers. Physical NAS testing and client joins for every title remain outstanding. Experimental entries may require additional steps.')],
-    [t('Kann ich eigene Apps betreiben?','Can I host my own apps?'),t('Im Katalog unter Software kannst du GitHub-Projekte für Node.js, Python, .NET, Java oder Ruby on Rails einbinden. Verwende nur vertrauenswürdigen Code.','Use Software in the catalog to add GitHub projects for Node.js, Python, .NET, Java or Ruby on Rails. Only use trusted code.')]
+    [t('Kann ich eigene Apps betreiben?','Can I host my own apps?'),t('In 1.25 findest du eigene GitHub-Projekte im Katalog unter „Software“. Die 2.0-Vorschau zeigt vorhandene Apps wie Discord-Bots und Community-Websites unter „Eigene Apps“.','In 1.25, find GitHub projects under Software in the catalog. The 2.0 preview lists existing apps such as Discord bots and community websites under My apps.')]
   ];
   main.innerHTML=intro('FAQ',t('Häufige Fragen','Frequently asked questions'),t('Kurze Antworten für den ersten Start.','Quick answers for getting started.'))+faq.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')+cta;
 }

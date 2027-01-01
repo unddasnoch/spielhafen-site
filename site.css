@@ -270,3 +270,18 @@ body:not(.still) .tour .ready:not(.in-view)>*{opacity:0}
  .spotlight h3{margin:8px 0 16px}
  .reel{grid-template-columns:repeat(4,1fr);gap:4px}
 }
+.carousel{position:relative}
+.carousel .reel{position:relative;display:flex;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#36566b transparent;padding:5px 0 10px}
+.reel button{flex:0 0 calc((100% - 70px)/8);min-width:0}
+.playback{display:flex;gap:6px;position:absolute;top:16px;right:16px}
+.playback button{width:42px;height:42px;border-radius:50%;background:#08101fd9;border:1px solid #ffffff50;font-size:19px}
+.playback button:hover{background:#193248;color:var(--mint)}
+.carousel .spotlight h3{overflow-wrap:anywhere;max-width:min(16ch,78vw);font-size:clamp(28px,4.2vw,66px)}
+.carousel .spotlight img{animation:slide-in .65s ease-out}
+@keyframes slide-in{from{translate:8% 0;opacity:.35}}
+@media(max-width:760px){
+ .reel button{flex-basis:calc((100% - 12px)/4)}
+ .switcher{max-width:100%}
+ .switcher button{padding:8px;font-size:clamp(11px,3vw,13px)}
+ .carousel .spotlight{padding-top:145px}
+}
