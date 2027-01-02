@@ -30,7 +30,7 @@ inventory(){
       found=yes
     done
   fi
-  for item in /var/lib/casaos/apps/spielhafen-v2 /usr/local/bin/spielhafen /var/lib/spielhafen-cli/installation.json; do
+  for item in /var/lib/casaos/apps/spielhafen-v2 /var/lib/spielhafen-casa /usr/local/bin/spielhafen /var/lib/spielhafen-cli/installation.json; do
     if [ -e "$item" ] || [ -L "$item" ]; then
       printf 'Pfad / Path: %s\n' "$item" >&2
       found=yes
@@ -39,6 +39,21 @@ inventory(){
 }
 d(){ $priv docker --host unix:///var/run/docker.sock "$@"; }
 casa_app(){ casaos-cli app-management "$@" </dev/null; }
+casa_helper(){
+  curl -qfsSL --proto '=https' --max-time 30 'https://raw.githubusercontent.com/unddasnoch/spielhafen/f7e9f26349cb0197415741d5d3f501a0c9a44ad6/deploy/spielhafen.py' -o "$tmp/spielhafen" ||
+    fail 'CasaOS: CLI download failed'
+  printf '%s  %s\n' '0feac04b422b9c9d94015446ff69b3329108c8646339056ea84667ce124addb2' "$tmp/spielhafen" | sha256sum -c - >/dev/null || fail 'CasaOS: CLI checksum mismatch'
+}
+if [ "${1:-}" = --repair-casaos ]; then
+  command -v casaos-cli >/dev/null && [ -f /usr/local/bin/spielhafen ] || fail 'CasaOS: Spielhafen CLI required'
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  casa_helper
+  admin=
+  if [ "$(id -u)" != 0 ]; then admin=sudo; fi
+  $admin /usr/bin/python3 -I "$tmp/spielhafen" repair-casa </dev/tty
+  return 0
+fi
 if [ "${1:-}" = --check ]; then
   priv=
   unset DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
@@ -189,6 +204,7 @@ create_stores(){
   done
 }
 if [ "$casa" = yes ]; then
+  casa_helper
   cat >docker-compose.yml <<EOF
 name: spielhafen-v2
 services:
@@ -210,16 +226,9 @@ services:
       PANEL_PUBLIC_HOST: "$ip:3443"
       GAME_LAN_IP: "$lan_ip"
     volumes:
-      - data:/data
-      - keys:/keys
+      - /var/lib/spielhafen-casa/data:/data
+      - /var/lib/spielhafen-casa/keys:/keys
       - /var/run/docker.sock:/var/run/docker.sock
-volumes:
-  data:
-    external: true
-    name: spielhafen-v2_data
-  keys:
-    external: true
-    name: spielhafen-v2_keys
 x-casaos:
   main: panel
   title:
@@ -232,7 +241,7 @@ x-casaos:
   index: /
 EOF
   casa_app install -d -f "$tmp/docker-compose.yml" || fail 'CasaOS: Vorlage und Port prüfen / Check template and port'
-  create_stores
+  $admin /usr/bin/python3 -I "$tmp/spielhafen" _casa_paths "$token"
   casa_app install -f "$tmp/docker-compose.yml" || fail 'CasaOS: Installation prüfen / Check installation'
   # CasaOS installs asynchronously. Never launch a second container on failure.
   i=0
@@ -256,8 +265,10 @@ id=$(d run -d --name "$name" --restart unless-stopped --user 1000:1000 \
 fi
 binding=$(d port "$id" 3000/tcp)
 [ "$binding" = "$ip:3443" ] || fail 'Docker-Portbindung prüfen / Check Docker port binding (3443 → 3000/tcp)'
-if [ "$casa" = no ]; then : >docker-compose.yml; fi
-d cp "$id:/app/spielhafen" "$tmp/spielhafen"
+if [ "$casa" = no ]; then
+  : >docker-compose.yml
+  d cp "$id:/app/spielhafen" "$tmp/spielhafen"
+fi
 $admin install -D -m 0755 "$tmp/spielhafen" "$cli"
 $admin "$cli" _register "$token" "$pinned" "$ip" "$mode" "$casa" "$id" <docker-compose.yml
 echo 'spielhafen status | start | stop | restart | update | uninstall | restore'
