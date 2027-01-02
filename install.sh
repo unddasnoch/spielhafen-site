@@ -5,13 +5,14 @@ umask 077
 fail(){ echo "$*" >&2; exit 1; }
 inventory(){
   found=no
+  busy=no
   volumes=$(d volume ls -q) || fail 'Docker-Volumes nicht lesbar / Cannot list volumes'
   containers=$(d ps -a --format '{{.Names}}') || fail 'Docker-Container nicht lesbar / Cannot list containers'
   for item in $volumes; do
     case "$item" in
       spielhafen-preview_data|spielhafen-v2_data|spielhafen-preview_keys|spielhafen-v2_keys)
         used=$(d ps -aq --filter "volume=$item") || fail 'Docker: Volume prüfen / Check volume'
-        if [ -n "$used" ]; then state='zugeordnet / attached'; else state='ohne Container, Inhalt unbekannt / detached, contents unknown'; fi
+        if [ -n "$used" ]; then busy=yes; state='zugeordnet / attached'; else state='ohne Container, Inhalt unbekannt / detached, contents unknown'; fi
         printf 'Docker-Volume: %s (%s)\n' "$item" "$state" >&2
         found=yes ;;
     esac
@@ -19,6 +20,7 @@ inventory(){
   for item in $containers; do
     if printf '%s\n' "$item" | grep -Eiq '^spielhafen(-preview|-v2([-_]panel[-_]1)?)?$'; then
       printf 'Docker-Container: %s\n' "$item" >&2
+      busy=yes
       found=yes
     fi
   done
@@ -27,6 +29,7 @@ inventory(){
     matches=$(printf '%s\n' "$apps" | awk 'tolower($1) ~ /^spielhafen(-v2|-preview)?$/ {print $1}')
     for item in $matches; do
       printf 'CasaOS-App: %s\n' "$item" >&2
+      busy=yes
       found=yes
     done
   fi
@@ -40,9 +43,9 @@ inventory(){
 d(){ $priv docker --host unix:///var/run/docker.sock "$@"; }
 casa_app(){ casaos-cli app-management "$@" </dev/null; }
 casa_helper(){
-  curl -qfsSL --proto '=https' --max-time 30 'https://raw.githubusercontent.com/unddasnoch/spielhafen/f7e9f26349cb0197415741d5d3f501a0c9a44ad6/deploy/spielhafen.py' -o "$tmp/spielhafen" ||
+  curl -qfsSL --proto '=https' --max-time 30 'https://raw.githubusercontent.com/unddasnoch/spielhafen/9cacb975b743572de4a6895a1592cba524346250/deploy/spielhafen.py' -o "$tmp/spielhafen" ||
     fail 'CasaOS: CLI download failed'
-  printf '%s  %s\n' '0feac04b422b9c9d94015446ff69b3329108c8646339056ea84667ce124addb2' "$tmp/spielhafen" | sha256sum -c - >/dev/null || fail 'CasaOS: CLI checksum mismatch'
+  printf '%s  %s\n' 'a47cc2ced6d00d83928d7ab5e9cfa376e0aba5513d7db47582407058143acfdc' "$tmp/spielhafen" | sha256sum -c - >/dev/null || fail 'CasaOS: CLI checksum mismatch'
 }
 if [ "${1:-}" = --repair-casaos ]; then
   command -v casaos-cli >/dev/null && [ -f /usr/local/bin/spielhafen ] || fail 'CasaOS: Spielhafen CLI required'
@@ -173,15 +176,47 @@ if [ "$(id -u)" != 0 ]; then
   sudo -v
 fi
 cli=/usr/local/bin/spielhafen
-if [ -e "$cli" ] || [ -L "$cli" ]; then fail 'spielhafen status / spielhafen restore'; fi
 url=https://$ip:3443
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
-existing(){ fail 'Vorhandene Installation prüfen / Check existing installation. No reset.'; }
+existing(){ fail 'Spielhafen ist noch zugeordnet. Prüfen / Still attached. Check: spielhafen status. Nichts gelöscht / Nothing deleted.'; }
+fresh=no
+token=$(openssl rand -hex 16)
+state_file=/var/lib/spielhafen-cli/installation.json
 check(){
   inventory
-  if [ "$found" = yes ]; then existing; fi
+  if [ "$busy" = yes ]; then existing; fi
+  if [ "$found" != yes ] || [ "$fresh" = yes ]; then return 0; fi
+  saved=no
+  if $admin test -f "$state_file"; then saved=yes; fi
+  if [ -L "$cli" ] || { [ -e "$cli" ] && [ "$saved" = no ]; }; then
+    fail 'CLI ohne sichere Zuordnung. Bitte --check verwenden / Unverified CLI. Run --check.'
+  fi
+  printf '\n%s\n' 'Frühere Installation gefunden / Previous installation found'
+  if [ "$saved" = yes ]; then
+    echo '  1  Wiederherstellen mit bisherigem Konto und bisheriger Adresse / Restore previous account and address'
+  fi
+  if [ "$casa" = yes ]; then
+    echo '  2  Frisch installieren: neues Konto, bisherige Daten und Schlüssel behalten / Fresh install, keep old data and keys separate'
+  elif [ "$saved" = no ]; then
+    fail 'Keine gespeicherte Zuordnung. Nichts gelöscht / No registration. Nothing deleted.'
+  fi
+  echo '  0  Abbrechen / Cancel'
+  while :; do
+    ask 'Auswahl / Choice: '
+    case "$answer" in
+      0) exit 0 ;;
+      1) [ "$saved" = yes ] || continue
+         casa_helper
+         $admin /usr/bin/python3 -I "$tmp/spielhafen" _resume "$token"
+         if [ ! -e "$cli" ]; then $admin install -D -m 0755 "$tmp/spielhafen" "$cli"; fi
+         exit 0 ;;
+      2) [ "$casa" = yes ] || continue
+         fresh=yes
+         return 0 ;;
+    esac
+  done
 }
 check
 printf '%s · %s\n' "$mode" "$url"
@@ -192,7 +227,6 @@ check
 lan_ip=
 if [ "${1:-local}" = lan ]; then lan_ip=$ip; fi
 gid=$(stat -c %g /var/run/docker.sock)
-token=$(openssl rand -hex 16)
 label=local.spielhafen.installation
 base=$name
 if [ "$casa" = yes ]; then base=spielhafen-v2; fi
@@ -205,6 +239,8 @@ create_stores(){
 }
 if [ "$casa" = yes ]; then
   casa_helper
+  storage=/var/lib/spielhafen-casa
+  if [ "$fresh" = yes ]; then storage=$storage-$token; fi
   cat >docker-compose.yml <<EOF
 name: spielhafen-v2
 services:
@@ -226,8 +262,8 @@ services:
       PANEL_PUBLIC_HOST: "$ip:3443"
       GAME_LAN_IP: "$lan_ip"
     volumes:
-      - /var/lib/spielhafen-casa/data:/data
-      - /var/lib/spielhafen-casa/keys:/keys
+      - $storage/data:/data
+      - $storage/keys:/keys
       - /var/run/docker.sock:/var/run/docker.sock
 x-casaos:
   main: panel
@@ -241,7 +277,11 @@ x-casaos:
   index: /
 EOF
   casa_app install -d -f "$tmp/docker-compose.yml" || fail 'CasaOS: Vorlage und Port prüfen / Check template and port'
-  $admin /usr/bin/python3 -I "$tmp/spielhafen" _casa_paths "$token"
+  if [ "$fresh" = yes ]; then
+    $admin /usr/bin/python3 -I "$tmp/spielhafen" _fresh "$token"
+  else
+    $admin /usr/bin/python3 -I "$tmp/spielhafen" _casa_paths "$token"
+  fi
   casa_app install -f "$tmp/docker-compose.yml" || fail 'CasaOS: Installation prüfen / Check installation'
   # CasaOS installs asynchronously. Never launch a second container on failure.
   i=0
