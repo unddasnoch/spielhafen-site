@@ -32,9 +32,24 @@ ip=127.0.0.1
 case "${1:-local}" in
   local) ;;
   lan)
-    ip=$(ip -4 route get 1.1.1.1 | awk '{for(i=1;i<NF;i++)if($i=="src"){print $(i+1);exit}}')
-    case "$ip" in 10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;;
-      *) fail 'Keine private IPv4 / No private IPv4. Use local mode.';; esac ;;
+    # A VPN may own the default route. Only use addresses assigned to this host.
+    addresses=$(ip -o -4 addr show up scope global) || fail 'IPv4-Adressen prüfen / Check IPv4 addresses'
+    candidates=$(printf '%s\n' "$addresses" | awk -v requested="${3:-}" '
+      $3=="inet" {
+        dev=$2; sub(/@.*/, "", dev)
+        if (dev ~ /^(lo$|tun|tap|wg|tailscale|zt|docker|br-|veth|virbr|vpn|ppp|ipsec|cni|flannel|podman)/) next
+        if (!requested && dev !~ /^(eth|en|wl|bond|lan|br[0-9])/) next
+        split($4,parts,"/"); a=parts[1]
+        if (a !~ /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/) next
+        if ((requested=="" || requested==a) && !seen[a]++) print a
+      }')
+    case "$candidates" in
+      '') fail 'Keine passende LAN-IP. Prüfe die private Host-IP / Check the private host IP: lan auto LAN-IP' ;;
+      *'
+'*) printf 'Mehrere LAN-Adressen / Multiple LAN addresses:\n%s\n' "$candidates" >&2
+          fail 'IP auswählen / Choose one: curl -fsSL https://unddasnoch.github.io/spielhafen-site/install.sh | sh -s -- lan auto LAN-IP' ;;
+    esac
+    ip=$candidates ;;
   *) fail 'Use local or lan';;
 esac
 unset DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH BUILDX_BUILDER
@@ -69,9 +84,11 @@ if [ "${1:-local}" = lan ]; then lan_ip=$ip; fi
 id=$(d run -d --name "$name" --restart unless-stopped --user 1000:1000 \
   --group-add "$(stat -c %g /var/run/docker.sock)" --read-only --cap-drop ALL \
   --security-opt no-new-privileges:true -p "$ip:3443:3000" \
-  -e PANEL_PREVIEW=1 -e PANEL_ORIGIN="$url" -e GAME_LAN_IP="$lan_ip" \
+  -e PANEL_PREVIEW=1 -e PANEL_ORIGIN="$url" -e PANEL_PUBLIC_HOST="$ip:3443" -e GAME_LAN_IP="$lan_ip" \
   -v "${name}_data:/data" -v "${name}_keys:/keys" \
   --mount type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock "$pinned")
+binding=$(d port "$id" 3000/tcp)
+[ "$binding" = "$ip:3443" ] || fail 'Docker-Portbindung prüfen / Check Docker port binding (3443 → 3000/tcp)'
 i=0
 until d cp "$id:/keys/panel.crt" - 2>/dev/null | tar xOf - >"$tmp/cert" 2>/dev/null &&
   openssl x509 -in "$tmp/cert" -pubkey -noout >"$tmp/pub" &&

@@ -74,6 +74,7 @@ services:
     ports: ["${ip}:${port}:3000"]
     environment:
       PANEL_PREVIEW: "1"
+      PANEL_PUBLIC_HOST: "${ip}:${port}"
       PANEL_ORIGIN: "https://${ip}:${port}"${casa?`
       GAME_LAN_IP: "${ip}"`:''}
     volumes:
@@ -191,6 +192,10 @@ $env:PANEL_HTTPS_PORT = '3443'`:`export DOCKER_GID="$(stat -c %g /var/run/docker
       <p>${t('Im Terminal des Servers einfügen. Fehlende Pakete werden auf Debian und Ubuntu mit APT automatisch installiert, bei Bedarf auch Docker mit offizieller Paketquelle und Autostart. Das dauert einige Minuten. Docker gibt dem Panel Kontrolle über den Rechner.','Paste into the server terminal. Missing packages are installed automatically on Debian and Ubuntu with APT, including Docker with its official repository and autostart if needed. Allow several minutes. Docker gives the panel control of the host.')}</p>
       ${lan?`<p>${t('Nur im vertrauenswürdigen Heimnetz: öffnet Port 3443 an der privaten IP.','Trusted home networks only: binds port 3443 to the private IP.')}</p>`:''}
       ${code('curl -fsSL https://unddasnoch.github.io/spielhafen-site/install.sh | sh -s -- '+(lan?'lan':'local')+' auto')}
+      ${lan?`<details><summary>${t('VPN aktiv oder mehrere LAN-Adressen?','VPN active or multiple LAN addresses?')}</summary>
+      <p>${t('Verwende die IPv4-Adresse, mit der du CasaOS im Heimnetz öffnest. Reserviere sie im Router per DHCP. Ersetze die Beispiel-IP vor dem Start. Verwende weder die VPN-Adresse noch die Docker-IP.','Use the IPv4 address you use to open CasaOS on your LAN. Reserve it via DHCP on the router. Replace the example IP before running the command. Avoid VPN and Docker addresses.')}</p>
+      ${code('curl -fsSL https://unddasnoch.github.io/spielhafen-site/install.sh | sh -s -- lan auto 192.168.1.50')}
+      <p>${t('Beispiel: https://192.168.1.50:3443 → Container-Port 3000. Bei einer vorhandenen Installation zuerst das Image prüfen: latest gehört zu 1.x (HTTP), 2.x nutzt HTTPS. Keine 1.x-Volumes mit 2.x verbinden.','Example: https://192.168.1.50:3443 → container port 3000. Check the image on existing installations: latest is 1.x (HTTP), 2.x uses HTTPS. Never attach 1.x volumes to 2.x.')}</p></details>`:''}
       <details><summary>${t('curl fehlt?','Missing curl?')}</summary><p>${t('Einmal ausführen, danach den Befehl oben wiederholen. Als root jeweils sudo weglassen.','Run once and retry the command above. As root, omit both sudo prefixes.')}</p>${code('sudo apt-get update && sudo apt-get install -y curl ca-certificates')}</details>
       <p>${t('Öffne die angezeigte Adresse, vergleiche den Zertifikat-Fingerabdruck und gib den privaten Setup-Code innerhalb von zehn Minuten ein.','Open the displayed address, compare the certificate fingerprint and enter the private setup code within ten minutes.')}</p>
       ${lan?'':`<${vps?'div':'details'}>${vps?'':`<summary>${t('Zugriff von einem anderen PC','Access from another computer')}</summary>`}<p>${t('Für Fernzugriff auf deinem PC einen SSH-Tunnel öffnen und offen lassen. USER@HOST durch deinen SSH-Zugang ersetzen.','For remote access open an SSH tunnel on your computer and leave it running. Replace USER@HOST with your SSH login.')}</p>${code('ssh -N -L 127.0.0.1:3443:127.0.0.1:3443 USER@HOST')}</${vps?'div':'details'}>`}`;
