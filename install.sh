@@ -7,7 +7,7 @@ fail(){ echo "$*" >&2; exit 1; }
 [ "$(uname -sm)" = 'Linux x86_64' ] || fail 'Linux x86-64 required / erforderlich.'
 if [ "${2:-}" = auto ]; then
   need=no
-  for cmd in openssl tar sha256sum docker; do
+  for cmd in openssl tar docker; do
     command -v "$cmd" >/dev/null || need=yes
   done
   if [ "${1:-}" = lan ]; then
@@ -15,8 +15,11 @@ if [ "${2:-}" = auto ]; then
   fi
   if [ "$need" = yes ]; then
     command -v apt-get >/dev/null || fail 'Debian / Ubuntu mit APT erforderlich / required.'
-    script=$(curl -qfsSL https://unddasnoch.github.io/spielhafen-site/prepare.sh) || fail 'Download prepare.sh'
-    [ -n "$script" ] || fail 'prepare.sh missing'
+    command -v sha256sum >/dev/null || fail 'sha256sum fehlt / missing'
+    script=$(curl -qfsSL --proto '=https' https://unddasnoch.github.io/spielhafen-site/prepare.sh) || fail 'Download prepare.sh'
+    expected=49d1dc21b160ed056ae842a9ee1e7a548f5b172bb6f88554fef5aa2f4114bb05
+    actual=$(printf '%s\n' "$script" | sha256sum)
+    [ "${actual%% *}" = "$expected" ] || fail 'prepare.sh: Prüfsumme falsch / checksum mismatch'
     if [ "$(id -u)" = 0 ]; then apt-get update; else sudo apt-get update; fi
     sh -ec "$script" </dev/null
   fi
@@ -57,7 +60,9 @@ check(){
 }
 check
 image=ghcr.io/unddasnoch/spielhafen:2.1.1
-d pull "$image"
+digest=sha256:028380151940cecc734d87ead9a58820860bd5b79ce59624742218da4fab1227
+pinned="${image%:*}@$digest"
+d pull "$pinned"
 check
 lan_ip=
 if [ "${1:-local}" = lan ]; then lan_ip=$ip; fi
@@ -66,7 +71,7 @@ id=$(d run -d --name "$name" --restart unless-stopped --user 1000:1000 \
   --security-opt no-new-privileges:true -p "$ip:3443:3000" \
   -e PANEL_PREVIEW=1 -e PANEL_ORIGIN="$url" -e GAME_LAN_IP="$lan_ip" \
   -v "${name}_data:/data" -v "${name}_keys:/keys" \
-  --mount type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock "$image")
+  --mount type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock "$pinned")
 i=0
 until d cp "$id:/keys/panel.crt" - 2>/dev/null | tar xOf - >"$tmp/cert" 2>/dev/null &&
   openssl x509 -in "$tmp/cert" -pubkey -noout >"$tmp/pub" &&
@@ -79,7 +84,7 @@ until d cp "$id:/keys/panel.crt" - 2>/dev/null | tar xOf - >"$tmp/cert" 2>/dev/n
 done
 code=$(d cp "$id:/data/setup-code.txt" - | tar xOf -)
 [ "${#code}" = 64 ] || fail 'Setup-Code fehlt / missing'
-echo "Spielhafen 2.1 · $url"
+echo "Spielhafen ${image##*:} · $url"
 openssl x509 -in "$tmp/cert" -noout -fingerprint -sha256
 printf 'Setup-Code (10 min, privat / private): %s\n' "$code"
 }
