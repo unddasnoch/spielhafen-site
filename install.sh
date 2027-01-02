@@ -40,7 +40,7 @@ fi
 case "$mode" in local|lan|vps) ;; *) fail 'Use choose, local, lan or vps';; esac
 if [ "${2:-}" = auto ]; then
   need=no
-  for cmd in openssl tar docker; do
+  for cmd in openssl tar docker python3; do
     command -v "$cmd" >/dev/null || need=yes
   done
   if [ "${1:-}" = lan ]; then
@@ -50,7 +50,7 @@ if [ "${2:-}" = auto ]; then
     command -v apt-get >/dev/null || fail 'Debian / Ubuntu mit APT erforderlich / required.'
     command -v sha256sum >/dev/null || fail 'sha256sum fehlt / missing'
     script=$(curl -qfsSL --proto '=https' https://unddasnoch.github.io/spielhafen-site/prepare.sh) || fail 'Download prepare.sh'
-    expected=49d1dc21b160ed056ae842a9ee1e7a548f5b172bb6f88554fef5aa2f4114bb05
+    expected=57c65bdbda0965d1a97fd0be2a29e46eb7151148866038eb14546354b5bb4282
     actual=$(printf '%s\n' "$script" | sha256sum)
     [ "${actual%% *}" = "$expected" ] || fail 'prepare.sh: Prüfsumme falsch / checksum mismatch'
     if [ "$(id -u)" = 0 ]; then apt-get update; else sudo apt-get update; fi
@@ -58,7 +58,7 @@ if [ "${2:-}" = auto ]; then
   fi
 fi
 [ -S /var/run/docker.sock ] || fail 'Install Docker Engine / Docker Engine installieren.'
-for cmd in curl openssl tar sha256sum docker; do
+for cmd in curl openssl tar sha256sum docker python3 install; do
   command -v "$cmd" >/dev/null || fail "Installieren / install: $cmd"
 done
 ip=127.0.0.1
@@ -101,14 +101,20 @@ d(){ $priv docker --host unix:///var/run/docker.sock "$@"; }
 d info >/dev/null || fail 'Docker starten / Start Docker.'
 name=spielhafen-preview
 casa=no
-if [ "$mode" = lan ]; then
-  if command -v casaos-cli >/dev/null; then
+if command -v casaos-cli >/dev/null; then
     casa=yes
     echo 'CasaOS erkannt · Installation als App / Installing as a CasaOS app'
-  elif [ -d /etc/casaos ] || [ -d /var/lib/casaos/apps ]; then
+elif [ -d /etc/casaos ] || [ -d /var/lib/casaos/apps ]; then
     fail 'casaos-cli fehlt / missing. CasaOS → App Store → Custom Install → Import'
-  fi
 fi
+admin=
+if [ "$(id -u)" != 0 ]; then
+  command -v sudo >/dev/null || fail 'sudo required for /usr/local/bin/spielhafen'
+  admin=sudo
+  sudo -v
+fi
+cli=/usr/local/bin/spielhafen
+if [ -e "$cli" ] || [ -L "$cli" ]; then fail 'spielhafen status / spielhafen restore'; fi
 casa_app(){ casaos-cli app-management "$@" </dev/null; }
 url=https://$ip:3443
 tmp=$(mktemp -d)
@@ -135,6 +141,17 @@ check
 lan_ip=
 if [ "${1:-local}" = lan ]; then lan_ip=$ip; fi
 gid=$(stat -c %g /var/run/docker.sock)
+token=$(openssl rand -hex 16)
+label=local.spielhafen.installation
+base=$name
+if [ "$casa" = yes ]; then base=spielhafen-v2; fi
+create_stores(){
+  for suffix in data keys; do
+    store=${base}_$suffix
+    d volume create --label "$label=$token" "$store" >/dev/null
+    [ "$(d volume inspect -f '{{index .Labels "local.spielhafen.installation"}}' "$store")" = "$token" ] || existing
+  done
+}
 if [ "$casa" = yes ]; then
   cat >docker-compose.yml <<EOF
 name: spielhafen-v2
@@ -142,6 +159,8 @@ services:
   panel:
     image: "$pinned"
     container_name: "$name"
+    labels:
+      local.spielhafen.installation: "$token"
     restart: unless-stopped
     user: "1000:1000"
     group_add: ["$gid"]
@@ -153,14 +172,18 @@ services:
       PANEL_PREVIEW: "1"
       PANEL_ORIGIN: "$url"
       PANEL_PUBLIC_HOST: "$ip:3443"
-      GAME_LAN_IP: "$ip"
+      GAME_LAN_IP: "$lan_ip"
     volumes:
       - data:/data
       - keys:/keys
       - /var/run/docker.sock:/var/run/docker.sock
 volumes:
-  data: {}
-  keys: {}
+  data:
+    external: true
+    name: spielhafen-v2_data
+  keys:
+    external: true
+    name: spielhafen-v2_keys
 x-casaos:
   main: panel
   title:
@@ -173,6 +196,7 @@ x-casaos:
   index: /
 EOF
   casa_app install -d -f "$tmp/docker-compose.yml" || fail 'CasaOS: Vorlage und Port prüfen / Check template and port'
+  create_stores
   casa_app install -f "$tmp/docker-compose.yml" || fail 'CasaOS: Installation prüfen / Check installation'
   # CasaOS installs asynchronously. Never launch a second container on failure.
   i=0
@@ -185,7 +209,9 @@ EOF
   expected_id=$(d image inspect -f '{{.Id}}' "$pinned")
   [ "$(d inspect -f '{{.Image}}' "$id")" = "$expected_id" ] || fail 'CasaOS: Image mismatch'
 else
+create_stores
 id=$(d run -d --name "$name" --restart unless-stopped --user 1000:1000 \
+  --label "$label=$token" \
   --group-add "$gid" --read-only --cap-drop ALL \
   --security-opt no-new-privileges:true -p "$ip:3443:3000" \
   -e PANEL_PREVIEW=1 -e PANEL_ORIGIN="$url" -e PANEL_PUBLIC_HOST="$ip:3443" -e GAME_LAN_IP="$lan_ip" \
@@ -194,6 +220,11 @@ id=$(d run -d --name "$name" --restart unless-stopped --user 1000:1000 \
 fi
 binding=$(d port "$id" 3000/tcp)
 [ "$binding" = "$ip:3443" ] || fail 'Docker-Portbindung prüfen / Check Docker port binding (3443 → 3000/tcp)'
+if [ "$casa" = no ]; then : >docker-compose.yml; fi
+d cp "$id:/app/spielhafen" "$tmp/spielhafen"
+$admin install -D -m 0755 "$tmp/spielhafen" "$cli"
+$admin "$cli" _register "$token" "$pinned" "$ip" "$mode" "$casa" "$id" <docker-compose.yml
+echo 'spielhafen status | start | stop | restart | update | uninstall | restore'
 i=0
 until d cp "$id:/keys/panel.crt" - 2>/dev/null | tar xOf - >"$tmp/cert" 2>/dev/null &&
   openssl x509 -in "$tmp/cert" -pubkey -noout >"$tmp/pub" &&
@@ -207,7 +238,10 @@ done
 code=$(d cp "$id:/data/setup-code.txt" - | tar xOf -)
 [ "${#code}" = 64 ] || fail 'Setup-Code fehlt / missing'
 echo "Spielhafen $version · $url"
-if [ "$casa" = yes ]; then echo 'CasaOS → Apps → Spielhafen'; fi
+if [ "$casa" = yes ]; then
+  echo 'CasaOS → Apps → Spielhafen'
+  if [ "$mode" != lan ]; then echo '127.0.0.1: nur lokal oder per SSH-Tunnel / local or SSH tunnel only'; fi
+fi
 if [ "$mode" = vps ]; then
   echo 'Auf dem eigenen PC ausführen / Run on your PC (USER@HOST ersetzen / replace USER@HOST):'
   echo 'ssh -N -L 127.0.0.1:3443:127.0.0.1:3443 USER@HOST'

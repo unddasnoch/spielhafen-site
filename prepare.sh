@@ -35,7 +35,7 @@ prepare(){
     fi
     packages='docker-ce docker-ce-cli containerd.io'
   fi
-  $root apt-get install -y --no-remove --no-upgrade openssl tar coreutils iproute2 mawk $packages
+  $root apt-get install -y --no-remove --no-upgrade openssl tar coreutils iproute2 mawk python3 $packages
   if [ "$fresh" = yes ]; then
     $root systemctl enable --now docker
   fi
