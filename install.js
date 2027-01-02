@@ -84,6 +84,12 @@ services:
       - ${socket}:${socket}
 ${casa?`x-casaos:
   main: panel
+  title:
+    en_us: Spielhafen
+    de_de: Spielhafen
+  icon: https://unddasnoch.github.io/spielhafen-site/mark.svg
+  hostname: "${ip}"
+  index: /
   scheme: https
   port_map: "${port}"`:`volumes:
   data:
@@ -194,6 +200,8 @@ $env:PANEL_HTTPS_PORT = '3443'`:`export DOCKER_GID="$(stat -c %g /var/run/docker
       <p>${t('Das Terminal zeigt die aktuelle stabile Version. Wähle anschließend den Zugriff:','The terminal displays the current stable version. Then choose access:')}</p>
       <ol><li>${t('Heimnetz · CasaOS oder NAS im privaten Netzwerk','LAN · CasaOS or NAS on your private network')}</li><li>${t('Nur dieser Rechner · lokaler Browser','This computer only · local browser')}</li><li>${t('VPS · privater Zugang über SSH','VPS · private access over SSH')}</li></ol>
       ${code('curl -fsSL https://unddasnoch.github.io/spielhafen-site/install.sh | sh')}
+      ${lan?`<p>${t('Wähle 1 für Heimnetz. Mit casaos-cli registriert der Installer Spielhafen unter Apps. Bei einem Fehler prüfe zuerst das Dashboard. Alternativ kannst du die Vorlage unten importieren.','Choose 1 for LAN. With casaos-cli the installer registers Spielhafen under Apps. If installation fails, check the dashboard first. You can also import the template below.')}</p>
+      <details><summary>${t('Spielhafen steht bereits unter Legacy?','Already listed under Legacy?')}</summary><p>${t('Behalte den Container. Wähle Apps → + → Externen Link hinzufügen. Trage Spielhafen und deine bisherige Paneladresse ohne Einrichtungscode ein. Die Kachel öffnet das Panel. Der Container bleibt unter Legacy.','Keep the container. Choose Apps → + → Add external link. Enter Spielhafen and your existing panel URL without a setup code. The shortcut opens the panel. The container stays under Legacy.')}</p></details>`:''}
       ${lan?`<details><summary>${t('VPN aktiv oder mehrere LAN-Adressen?','VPN active or multiple LAN addresses?')}</summary>
       <p>${t('Verwende die IPv4-Adresse, mit der du CasaOS im Heimnetz öffnest. Reserviere sie im Router per DHCP. Ersetze die Beispiel-IP vor dem Start. Verwende weder die VPN-Adresse noch die Docker-IP.','Use the IPv4 address you use to open CasaOS on your LAN. Reserve it via DHCP on the router. Replace the example IP before running the command. Avoid VPN and Docker addresses.')}</p>
       ${code('curl -fsSL https://unddasnoch.github.io/spielhafen-site/install.sh | sh -s -- lan auto 192.168.1.50')}

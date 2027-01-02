@@ -100,6 +100,16 @@ fi
 d(){ $priv docker --host unix:///var/run/docker.sock "$@"; }
 d info >/dev/null || fail 'Docker starten / Start Docker.'
 name=spielhafen-preview
+casa=no
+if [ "$mode" = lan ]; then
+  if command -v casaos-cli >/dev/null; then
+    casa=yes
+    echo 'CasaOS erkannt · Installation als App / Installing as a CasaOS app'
+  elif [ -d /etc/casaos ] || [ -d /var/lib/casaos/apps ]; then
+    fail 'casaos-cli fehlt / missing. CasaOS → App Store → Custom Install → Import'
+  fi
+fi
+casa_app(){ casaos-cli app-management "$@" </dev/null; }
 url=https://$ip:3443
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -108,8 +118,13 @@ existing(){ fail 'Vorhandene Installation prüfen / Check existing installation.
 check(){
   volumes=$(d volume ls -q)
   containers=$(d ps -a --format '{{.Names}}')
-  if printf '%s\n' "$volumes" | grep -Eq '^spielhafen-preview_(data|keys)$'; then existing; fi
-  if printf '%s\n' "$containers" | grep -Fxq "$name"; then existing; fi
+  if printf '%s\n' "$volumes" | grep -Eq '^spielhafen-(preview|v2)_(data|keys)$'; then existing; fi
+  if printf '%s\n' "$containers" | grep -Eiq '^spielhafen(-preview|-v2([-_]panel[-_]1)?)?$'; then existing; fi
+  if [ "$casa" = yes ]; then
+    apps=$(casa_app list apps) || fail 'CasaOS App Management prüfen / Check CasaOS App Management'
+    if printf '%s\n' "$apps" | grep -Eiq '^[[:space:]]*spielhafen(-v2|-preview)?([[:space:]]|$)'; then existing; fi
+    if [ -e /var/lib/casaos/apps/spielhafen-v2 ]; then existing; fi
+  fi
 }
 check
 printf '%s · %s\n' "$mode" "$url"
@@ -119,12 +134,64 @@ d pull "$pinned"
 check
 lan_ip=
 if [ "${1:-local}" = lan ]; then lan_ip=$ip; fi
+gid=$(stat -c %g /var/run/docker.sock)
+if [ "$casa" = yes ]; then
+  cat >docker-compose.yml <<EOF
+name: spielhafen-v2
+services:
+  panel:
+    image: "$pinned"
+    container_name: "$name"
+    restart: unless-stopped
+    user: "1000:1000"
+    group_add: ["$gid"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports: ["$ip:3443:3000"]
+    environment:
+      PANEL_PREVIEW: "1"
+      PANEL_ORIGIN: "$url"
+      PANEL_PUBLIC_HOST: "$ip:3443"
+      GAME_LAN_IP: "$ip"
+    volumes:
+      - data:/data
+      - keys:/keys
+      - /var/run/docker.sock:/var/run/docker.sock
+volumes:
+  data: {}
+  keys: {}
+x-casaos:
+  main: panel
+  title:
+    en_us: Spielhafen
+    de_de: Spielhafen
+  icon: https://unddasnoch.github.io/spielhafen-site/mark.svg
+  scheme: https
+  hostname: "$ip"
+  port_map: "3443"
+  index: /
+EOF
+  casa_app install -d -f "$tmp/docker-compose.yml" || fail 'CasaOS: Vorlage und Port prüfen / Check template and port'
+  casa_app install -f "$tmp/docker-compose.yml" || fail 'CasaOS: Installation prüfen / Check installation'
+  # CasaOS installs asynchronously. Never launch a second container on failure.
+  i=0
+  until id=$(d ps --no-trunc -q --filter label=com.docker.compose.project=spielhafen-v2 --filter label=com.docker.compose.service=panel) &&
+    [ "${#id}" = 64 ] && casa_app show local spielhafen-v2 --yaml >/dev/null 2>&1; do
+    i=$((i+1))
+    [ "$i" -lt 90 ] || fail 'CasaOS: App-Status prüfen / Check Spielhafen app status'
+    sleep 1
+  done
+  expected_id=$(d image inspect -f '{{.Id}}' "$pinned")
+  [ "$(d inspect -f '{{.Image}}' "$id")" = "$expected_id" ] || fail 'CasaOS: Image mismatch'
+else
 id=$(d run -d --name "$name" --restart unless-stopped --user 1000:1000 \
-  --group-add "$(stat -c %g /var/run/docker.sock)" --read-only --cap-drop ALL \
+  --group-add "$gid" --read-only --cap-drop ALL \
   --security-opt no-new-privileges:true -p "$ip:3443:3000" \
   -e PANEL_PREVIEW=1 -e PANEL_ORIGIN="$url" -e PANEL_PUBLIC_HOST="$ip:3443" -e GAME_LAN_IP="$lan_ip" \
   -v "${name}_data:/data" -v "${name}_keys:/keys" \
   --mount type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock "$pinned")
+fi
 binding=$(d port "$id" 3000/tcp)
 [ "$binding" = "$ip:3443" ] || fail 'Docker-Portbindung prüfen / Check Docker port binding (3443 → 3000/tcp)'
 i=0
@@ -140,6 +207,7 @@ done
 code=$(d cp "$id:/data/setup-code.txt" - | tar xOf -)
 [ "${#code}" = 64 ] || fail 'Setup-Code fehlt / missing'
 echo "Spielhafen $version · $url"
+if [ "$casa" = yes ]; then echo 'CasaOS → Apps → Spielhafen'; fi
 if [ "$mode" = vps ]; then
   echo 'Auf dem eigenen PC ausführen / Run on your PC (USER@HOST ersetzen / replace USER@HOST):'
   echo 'ssh -N -L 127.0.0.1:3443:127.0.0.1:3443 USER@HOST'
