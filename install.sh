@@ -3,6 +3,51 @@ install_spielhafen(){
 set -eu
 umask 077
 fail(){ echo "$*" >&2; exit 1; }
+inventory(){
+  found=no
+  volumes=$(d volume ls -q) || fail 'Docker-Volumes nicht lesbar / Cannot list volumes'
+  containers=$(d ps -a --format '{{.Names}}') || fail 'Docker-Container nicht lesbar / Cannot list containers'
+  for item in $volumes; do
+    case "$item" in
+      spielhafen-preview_data|spielhafen-v2_data|spielhafen-preview_keys|spielhafen-v2_keys)
+        used=$(d ps -aq --filter "volume=$item") || fail 'Docker: Volume prüfen / Check volume'
+        if [ -n "$used" ]; then state='zugeordnet / attached'; else state='ohne Container, Inhalt unbekannt / detached, contents unknown'; fi
+        printf 'Docker-Volume: %s (%s)\n' "$item" "$state" >&2
+        found=yes ;;
+    esac
+  done
+  for item in $containers; do
+    if printf '%s\n' "$item" | grep -Eiq '^spielhafen(-preview|-v2([-_]panel[-_]1)?)?$'; then
+      printf 'Docker-Container: %s\n' "$item" >&2
+      found=yes
+    fi
+  done
+  if command -v casaos-cli >/dev/null; then
+    apps=$(casa_app list apps) || fail 'CasaOS App Management prüfen / Check CasaOS App Management'
+    matches=$(printf '%s\n' "$apps" | awk 'tolower($1) ~ /^spielhafen(-v2|-preview)?$/ {print $1}')
+    for item in $matches; do
+      printf 'CasaOS-App: %s\n' "$item" >&2
+      found=yes
+    done
+  fi
+  for item in /var/lib/casaos/apps/spielhafen-v2 /usr/local/bin/spielhafen /var/lib/spielhafen-cli/installation.json; do
+    if [ -e "$item" ] || [ -L "$item" ]; then
+      printf 'Pfad / Path: %s\n' "$item" >&2
+      found=yes
+    fi
+  done
+}
+d(){ $priv docker --host unix:///var/run/docker.sock "$@"; }
+casa_app(){ casaos-cli app-management "$@" </dev/null; }
+if [ "${1:-}" = --check ]; then
+  priv=
+  unset DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH
+  d info >/dev/null 2>&1 || fail 'Docker-Rechte prüfen / Check Docker permissions'
+  inventory
+  if [ "$found" = no ]; then echo 'Keine Installationsreste erkannt / No conflicts detected'; fi
+  echo 'Nur Prüfung. Nichts geändert. / Read-only check. No changes.'
+  return 0
+fi
 [ -t 1 ] || fail 'Open an interactive terminal / Bitte im Terminal starten.'
 [ "$(uname -sm)" = 'Linux x86_64' ] || fail 'Linux x86-64 required / erforderlich.'
 release=$(curl -qfsSL --proto '=https' --max-time 30 https://github.com/unddasnoch/spielhafen/releases/latest/download/spielhafen-release.txt) ||
@@ -97,7 +142,6 @@ if ! docker info >/dev/null 2>&1; then
   command -v sudo >/dev/null || fail 'Docker-Rechte prüfen / Check Docker permissions.'
   priv=sudo
 fi
-d(){ $priv docker --host unix:///var/run/docker.sock "$@"; }
 d info >/dev/null || fail 'Docker starten / Start Docker.'
 name=spielhafen-preview
 casa=no
@@ -115,22 +159,14 @@ if [ "$(id -u)" != 0 ]; then
 fi
 cli=/usr/local/bin/spielhafen
 if [ -e "$cli" ] || [ -L "$cli" ]; then fail 'spielhafen status / spielhafen restore'; fi
-casa_app(){ casaos-cli app-management "$@" </dev/null; }
 url=https://$ip:3443
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 existing(){ fail 'Vorhandene Installation prüfen / Check existing installation. No reset.'; }
 check(){
-  volumes=$(d volume ls -q)
-  containers=$(d ps -a --format '{{.Names}}')
-  if printf '%s\n' "$volumes" | grep -Eq '^spielhafen-(preview|v2)_(data|keys)$'; then existing; fi
-  if printf '%s\n' "$containers" | grep -Eiq '^spielhafen(-preview|-v2([-_]panel[-_]1)?)?$'; then existing; fi
-  if [ "$casa" = yes ]; then
-    apps=$(casa_app list apps) || fail 'CasaOS App Management prüfen / Check CasaOS App Management'
-    if printf '%s\n' "$apps" | grep -Eiq '^[[:space:]]*spielhafen(-v2|-preview)?([[:space:]]|$)'; then existing; fi
-    if [ -e /var/lib/casaos/apps/spielhafen-v2 ]; then existing; fi
-  fi
+  inventory
+  if [ "$found" = yes ]; then existing; fi
 }
 check
 printf '%s · %s\n' "$mode" "$url"
