@@ -12,7 +12,7 @@ const initial=location.hash.replace(/^#install-?/,'').split('-')[0];
 let os=['debian','ubuntu'].includes(initial)?'linux':Object.hasOwn(systems,initial)?initial:'';
 const code=text=>`<div class="snippet"><pre>${text.replaceAll('&','&amp;').replaceAll('<','&lt;')}</pre><button class="copy">${t('Kopieren','Copy')}</button></div>`;
 main.className='wrap onboard';
-main.innerHTML=intro(`Spielhafen ${release.version} · Docker`,t('Dein Panel. Dein Start.','Your panel. Your way.'),t('Installiere das Panel mit neuen Datenordnern. Deine bisherigen Server und Welten bleiben getrennt. Der Katalog speichert Entwürfe. Die allgemeine Spielinstallation ist noch in Arbeit.','Install the panel with new data directories. Keep existing servers and worlds separate. The catalog saves drafts. General game installation is still in development.'))+
+main.innerHTML=intro(`Spielhafen ${release.version} · Docker`,t('Dein Panel. Dein Start.','Your panel. Your way.'),t('Installiere das Panel mit neuen Datenordnern. Deine bisherigen Server und Welten bleiben getrennt. Als Eigentümer kannst du unterstützte lokale Spielserver direkt im Katalog installieren.','Install the panel with new data directories. Existing servers and worlds stay separate. Owners can install supported local game servers directly from the catalog.'))+
 `<p class="note"><strong>${t('Bestehende 1.x-Installation?','Already running 1.x?')}</strong> ${t('Vor dem nächsten Update das Image auf ghcr.io/unddasnoch/spielhafen:1.25.0 festlegen. Der Tag latest verweist jetzt auf 2.x. Verwende für 2.x neue Daten- und Schlüsselordner.','Pin ghcr.io/unddasnoch/spielhafen:1.25.0 before your next update. The latest tag now points to 2.x. Use new data and key directories for 2.x.')}</p>
 <details><summary>${t('Schon auf 2.0 oder 2.1? So aktualisierst du das Panel','Already using 2.0 or 2.1? Update the panel')}</summary>
 <p>${t('Stoppe das Panel und sichere Daten und Schlüssel getrennt. Ändere in deiner bisherigen Containerkonfiguration nur das Image. Behalte beide Speicherorte, Adresse und Port bei. Starte den Container mit der neuen Konfiguration und prüfe Zertifikat und Anmeldung. Falls die Ersteinrichtung erscheint, stoppe und prüfe die Speicherorte.','Stop the panel and back up data and keys separately. Change only the image in your existing container configuration. Keep both storage locations, address and port. Start with the new configuration and verify the certificate and login. If first setup appears, stop and check the mounts.')}</p>${code(image)}</details>`+
@@ -46,12 +46,12 @@ function unraid(){
   <Support>${repo}/issues</Support>
   <TemplateURL>https://raw.githubusercontent.com/unddasnoch/spielhafen/main/templates/Spielhafen.xml</TemplateURL>
   <Category>GameServers:</Category>
-  <Overview>Self-hosted Spielhafen ${release.version} panel for a new installation. Open WebUI and read the private code in appdata/spielhafen-v2/data/setup-code.txt. Game catalog supports drafts. Requires a private default IPv4 route and free port 3443.</Overview>
+  <Overview>Self-hosted Spielhafen ${release.version} panel for a new installation. Open WebUI and read the private code in appdata/spielhafen-v2/data/setup-code.txt. Owners can install supported games from the catalog. Requires a private default IPv4 route and free port 3443.</Overview>
   <Requires>Linux amd64, host network and Docker socket access (full host control). Use dedicated empty directories. Do not mount 1.x data.</Requires>
   <WebUI>https://[IP]:3443/</WebUI><Icon>https://unddasnoch.github.io/spielhafen-site/mark.svg</Icon>
   <ExtraParams>${params}</ExtraParams>
 ${fields.map(([type,name,target,value,mode])=>`  <Config Name="${name}" Target="${target}" Default="${value}" Type="${type}" Mode="${mode||''}" Display="always" Required="true" Mask="false">${value}</Config>`).join('\n')}
-</Container>`;
+</Container>\n`;
   return `<a class="btn" id="xml" download="my-Spielhafen-v2.xml" href="data:application/xml;charset=utf-8,${encodeURIComponent(xml)}">${t('XML-Vorlage laden','Download XML template')} ↓</a>
   <p>${t('In der Dateiverwaltung unter Flash hier ablegen:','In the file manager, save it on Flash under:')}</p>${code('/boot/config/plugins/dockerMan/templates-user/')}
   <p>Docker → Add Container → Template → User templates → Spielhafen-v2 → Apply</p>
